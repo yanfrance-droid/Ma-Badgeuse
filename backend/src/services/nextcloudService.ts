@@ -398,6 +398,14 @@ export async function saveNextcloudConfig(input: SaveInput) {
   }
 
   await writeSettings(updates);
+
+  // À l'activation, le premier envoi part tout de suite (en arrière-plan) au lieu
+  // d'attendre la vérification horaire. Le résultat s'affiche dans l'administration.
+  if (input.enabled === true && !current.enabled) {
+    runScheduledNextcloudUpload().catch((err) =>
+      console.error("[Nextcloud] Échec du premier envoi après activation :", err?.message ?? err)
+    );
+  }
   return getNextcloudConfig();
 }
 

@@ -201,6 +201,19 @@ describe('Sauvegarde Nextcloud', () => {
     assert.equal((await call('admin', 'PUT', '/api/admin/nextcloud', { folder: '../secret' })).status, 400);
   });
 
+  test("l'activation de l'envoi automatique lance le premier envoi tout de suite", async () => {
+    assert.equal(nextcloud.files.size, 0);
+    const res = await call('admin', 'PUT', '/api/admin/nextcloud', { enabled: true });
+    assert.equal(res.status, 200);
+    let config: any = null;
+    for (let i = 0; i < 50 && !config?.last_success_at; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      config = (await call('admin', 'GET', '/api/admin/nextcloud')).data.data;
+    }
+    assert.ok(config.last_success_at, `envoi fait sans attendre l'heure suivante (erreur : ${config.last_error})`);
+    assert.equal(nextcloud.files.size, 1);
+  });
+
   test('envoi manuel et rotation des anciennes copies', async () => {
     for (let i = 0; i < 3; i++) {
       const res = await call('admin', 'POST', '/api/admin/nextcloud/upload');

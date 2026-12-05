@@ -115,6 +115,29 @@ export const NextcloudBackupCard: React.FC = () => {
 
   const connected = Boolean(config?.has_password);
   const disabled = busy !== null || pendingLogin !== null;
+  const lastFailed = Boolean(
+    config?.last_error && (!config.last_success_at || (config.last_attempt_at ?? '') > config.last_success_at)
+  );
+
+  // Pendant un envoi (manuel ou lancé à l'activation), l'état est relu toutes les 3 secondes.
+  useEffect(() => {
+    if (!config?.uploading) return;
+    const timer = window.setTimeout(load, 3000);
+    return () => window.clearTimeout(timer);
+  }, [config]);
+
+  const GRAY = 'bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-800 dark:text-slate-300';
+  const badge = !connected
+    ? { text: 'Non connecté', cls: GRAY }
+    : config?.uploading
+    ? { text: 'Envoi en cours…', cls: 'bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800' }
+    : lastFailed
+    ? { text: 'Échec du dernier envoi', cls: 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800' }
+    : !config?.enabled
+    ? { text: 'Connecté, en pause', cls: GRAY }
+    : !config.last_success_at
+    ? { text: 'Aucun envoi encore', cls: 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' }
+    : { text: 'Automatique', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' };
 
   return (
     <div className={CARD}>
@@ -123,15 +146,7 @@ export const NextcloudBackupCard: React.FC = () => {
           <CloudUpload className="w-4 h-4 text-blue-600" aria-hidden="true" />
           Sauvegarde sur Nextcloud
         </span>
-        <span
-          className={`text-[11px] font-black px-2 py-0.5 rounded-full border ${
-            connected && config?.enabled
-              ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
-              : 'bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-800 dark:text-slate-300'
-          }`}
-        >
-          ● {connected ? (config?.enabled ? 'Automatique' : 'Connecté, en pause') : 'Non connecté'}
-        </span>
+        <span className={`text-[11px] font-black px-2 py-0.5 rounded-full border ${badge.cls}`}>● {badge.text}</span>
       </div>
 
       <details className="text-[11px] text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-2">
@@ -186,9 +201,16 @@ export const NextcloudBackupCard: React.FC = () => {
             Connecté à <strong className="break-all">{config.url}</strong> en tant que <strong>{config.login_name}</strong>
           </div>
           <div>
-            Dernier envoi réussi : <strong>{formatDate(config.last_success_at)}</strong>
-            {config.last_file && <span className="text-slate-500"> ({config.last_file})</span>}
+            Dossier : <strong className="break-all">{config.folder}</strong>
           </div>
+          <div>
+            Dernier envoi réussi : <strong>{formatDate(config.last_success_at)}</strong>
+            {config.last_file && <span className="text-slate-500 break-all"> ({config.last_file})</span>}
+          </div>
+          {config.uploading && <div className="text-blue-700 dark:text-blue-300 font-bold">Envoi en cours…</div>}
+          {!config.uploading && config.enabled && !config.last_success_at && !lastFailed && (
+            <div className="text-amber-700 dark:text-amber-300">Le premier envoi n'a pas encore eu lieu : cliquez sur « Envoyer maintenant » pour le lancer.</div>
+          )}
           {config.last_error && (
             <div className="text-rose-700 dark:text-rose-300">
               Dernière erreur ({formatDate(config.last_attempt_at)}) : {config.last_error}

@@ -199,13 +199,46 @@ export function normalizeServerUrl(value: unknown): string {
   return `${parsed.protocol}//${parsed.host}${pathname}`;
 }
 
+/**
+ * Extrait le chemin du dossier de ce que l'administrateur a saisi ou collé :
+ * - chemin simple : « Sauvegardes/MaBadgeuse », « /Sauvegardes/MaBadgeuse/ » ;
+ * - chemin à la Windows : « Sauvegardes\MaBadgeuse » ;
+ * - adresse copiée depuis Nextcloud : « https://cloud/…/apps/files/?dir=/Sauvegardes » ;
+ * - adresse WebDAV : « https://cloud/remote.php/dav/files/julie/Sauvegardes ».
+ */
+function folderFromInput(raw: string): string {
+  const value = raw.trim().replace(/^["']+|["']+$/g, '').trim();
+  if (!/^https?:\/\//i.test(value)) return value.replace(/\\/g, '/');
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw badRequest('Adresse de dossier illisible. Saisissez simplement le chemin, par exemple : Sauvegardes/MaBadgeuse');
+  }
+  const dir = parsed.searchParams.get('dir');
+  if (dir !== null) return dir;
+  const pathname = decodeURIComponent(parsed.pathname);
+  const dav = /\/remote\.php\/(?:dav\/files\/[^/]+|webdav)\/(.*)$/i.exec(pathname);
+  if (dav) return dav[1];
+  throw badRequest(
+    "Cette adresse ne contient pas de dossier. Saisissez simplement le chemin du dossier dans Nextcloud, par exemple : Sauvegardes/MaBadgeuse"
+  );
+}
+
 function normalizeFolder(value: unknown): string {
   if (value === undefined || value === null || value === '') return DEFAULT_FOLDER;
   if (typeof value !== 'string') throw badRequest('Le dossier doit être un texte.');
-  const segments = value.split('/').map((s) => s.trim()).filter(Boolean);
+  const segments = folderFromInput(value).split('/').map((s) => s.trim()).filter(Boolean);
   if (segments.length === 0) return DEFAULT_FOLDER;
-  if (segments.some((s) => s === '.' || s === '..' || /[\\:*?"<>|\u0000-\u001f]/.test(s))) {
-    throw badRequest('Nom de dossier invalide (caractères interdits : \\ : * ? " < > |).');
+  for (const segment of segments) {
+    if (segment === '.' || segment === '..') throw badRequest('Le chemin du dossier ne doit pas contenir « . » ni « .. ».');
+    const bad = /[:*?"<>|\u0000-\u001f]/.exec(segment);
+    if (bad) {
+      const shown = bad[0] < ' ' ? 'caractère invisible' : `« ${bad[0]} »`;
+      throw badRequest(
+        `Nom de dossier invalide : ${shown} dans « ${segment} ». Saisissez seulement le chemin du dossier dans Nextcloud, par exemple : Sauvegardes/MaBadgeuse`
+      );
+    }
   }
   const folder = segments.join('/');
   if (folder.length > 200) throw badRequest('Le chemin du dossier est trop long.');

@@ -330,9 +330,9 @@ export const NextcloudBackupCard: React.FC = () => {
             className="space-y-1.5"
           >
             <label htmlFor="nc-folder" className="text-[11px] font-bold block">
-              Dossier dans Nextcloud (créé s'il n'existe pas) :
+              Dossier dans Nextcloud, par ex. Sauvegardes/MaBadgeuse (créé s'il n'existe pas) :
             </label>
-            <input id="nc-folder" value={options.folder} onChange={(e) => setOptions({ ...options, folder: e.target.value })} className={SMALL_INPUT} />
+            <input id="nc-folder" placeholder="Sauvegardes/MaBadgeuse" autoCapitalize="none" value={options.folder} onChange={(e) => setOptions({ ...options, folder: e.target.value })} className={SMALL_INPUT} />
             <div className="grid grid-cols-2 gap-1.5">
               <label className="text-[11px] font-bold space-y-0.5">
                 <span className="block">Fréquence</span>

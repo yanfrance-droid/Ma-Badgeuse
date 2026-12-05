@@ -197,8 +197,28 @@ describe('Sauvegarde Nextcloud', () => {
     assert.ok(nextcloud.folders.has('Sauvegardes') && nextcloud.folders.has('Sauvegardes/Badgeuse'));
   });
 
-  test('dossier invalide refusé', async () => {
+  test('dossier invalide refusé, avec le caractère en cause', async () => {
     assert.equal((await call('admin', 'PUT', '/api/admin/nextcloud', { folder: '../secret' })).status, 400);
+    const bad = await call('admin', 'PUT', '/api/admin/nextcloud', { folder: 'Sauvegardes/Ma*Badgeuse' });
+    assert.equal(bad.status, 400);
+    assert.match(bad.data.error, /« \* » dans « Ma\*Badgeuse »/);
+  });
+
+  test('dossier collé sous forme d’adresse ou de chemin Windows : le chemin est extrait', async () => {
+    const cases: Array<[string, string]> = [
+      ['Sauvegardes\\Badgeuse', 'Sauvegardes/Badgeuse'],
+      ['/Sauvegardes/Badgeuse/', 'Sauvegardes/Badgeuse'],
+      [`${nextcloud.base}/index.php/apps/files/?dir=/Sauvegardes/Badgeuse&fileid=42`, 'Sauvegardes/Badgeuse'],
+      [`${nextcloud.base}/remote.php/dav/files/julie/Sauvegardes/Badgeuse`, 'Sauvegardes/Badgeuse'],
+      ['"Sauvegardes/Badgeuse"', 'Sauvegardes/Badgeuse']
+    ];
+    for (const [input, expected] of cases) {
+      const res = await call('admin', 'PUT', '/api/admin/nextcloud', { folder: input });
+      assert.equal(res.status, 200, `${input} : ${res.data.error}`);
+      assert.equal(res.data.data.folder, expected, input);
+    }
+    const noFolder = await call('admin', 'PUT', '/api/admin/nextcloud', { folder: `${nextcloud.base}/index.php/apps/files/` });
+    assert.equal(noFolder.status, 400);
   });
 
   test("l'activation de l'envoi automatique lance le premier envoi tout de suite", async () => {

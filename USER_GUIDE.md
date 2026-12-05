@@ -1,5 +1,5 @@
 # Guide utilisateur (USER_GUIDE.md)
-**Application :** Ma Badgeuse (version 0.3.0)  
+**Application :** Ma Badgeuse (version 0.4.0)  
 **Pour qui ?** Personnel de cantine scolaire, d'entretien des locaux et de garderie.  
 **Sur quoi ?** Téléphone (Android, iPhone) : l'application est conçue pour être utilisée au doigt.
 
@@ -22,6 +22,7 @@ L'application calcule vos heures à votre place : vous indiquez quand vous arriv
 ### Se repérer
 - **En haut** : le mois affiché, le bouton **Annuler** et votre pastille de compte.
 - **En bas**, à portée de pouce : **Pointer** (formulaire du jour), **Congés**, **Bilan** (bilan annuel), **Envoyer** (transmettre le récapitulatif) et **Plus** (réglages, historique, mon compte, impression, thème, installation, administration, déconnexion).
+- **Version de l'application** : elle est écrite tout en bas du menu **Plus** (et sous l'écran de connexion). Indiquez-la si vous signalez un problème.
 
 <p class="shots" align="center">
   <img src="docs/screenshots/01_cockpit_mobile.png" width="240" alt="Écran d'accueil avec la barre de navigation du bas" />

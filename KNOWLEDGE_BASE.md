@@ -1,6 +1,6 @@
 # Base de Connaissances & Spécifications Métier (KNOWLEDGE_BASE.md)
 **Application :** Ma Badgeuse  
-**Version :** 0.3.0  
+**Version :** 0.4.0  
 **Date :** 23 novembre 2026 (mise à jour le 5 décembre 2026 : sauvegarde Nextcloud)  
 **Cible :** Salariée de cantine scolaire & entretien communal (horaires variables, annualisation, forte saisonnalité)
 

@@ -1,6 +1,6 @@
 {
   "name": "ma-badgeuse-backend",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Backend API pour Ma Badgeuse avec SQLite WAL",
   "main": "dist/index.js",
   "engines": {

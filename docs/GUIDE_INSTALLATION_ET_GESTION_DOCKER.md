@@ -1,7 +1,7 @@
-# Guide d'Installation & Administration — Ma Badgeuse 0.3.0
+# Guide d'Installation & Administration — Ma Badgeuse 0.4.0
 
 > **Déploiement complet, script de gestion interactif, sécurité par rôle et maintenance pas-à-pas**  
-> **Version :** 0.3.0 | **Date :** Novembre 2026 | **Port par défaut :** 3000 (HTTP)  
+> **Version :** 0.4.0 | **Date :** Décembre 2026 | **Port par défaut :** 3000 (HTTP)  
 > **Dépôt officiel :** [https://github.com/yanfrance-droid/Ma-Badgeuse.git](https://github.com/yanfrance-droid/Ma-Badgeuse.git)
 
 ---

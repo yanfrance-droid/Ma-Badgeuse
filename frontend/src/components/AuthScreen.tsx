@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { SetupStatus, User } from '../types';
 import { apiLogin, apiRegister, apiSetupStatus } from '../api';
 import { UserCheck, UserPlus, Eye, EyeOff, Clock, AlertCircle, Info } from 'lucide-react';
+import { APP_VERSION } from '../version';
 
 interface AuthScreenProps {
   onLoginSuccess: (user: User) => void;
@@ -251,6 +252,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
       <p className="mt-6 max-w-md text-center text-xs text-slate-500">
         Pour protéger les mots de passe sur le réseau, accédez à l'application en HTTPS (voir le guide d'installation).
       </p>
+      <p className="mt-2 text-center text-xs text-slate-500">Ma Badgeuse — version {APP_VERSION}</p>
     </div>
   );
 };

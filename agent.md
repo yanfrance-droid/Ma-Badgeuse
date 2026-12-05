@@ -1,6 +1,6 @@
 # Directives & Règles Strictes pour l'IA (agent.md)
 **Application :** Ma Badgeuse  
-**Version :** 0.3.0  
+**Version :** 0.4.0  
 **Environnement cible :** Auto-hébergement Docker sur Proxmox (Debian LXC / VM)  
 **Date :** 23 novembre 2026 (mise à jour le 5 décembre 2026 : sauvegarde Nextcloud)
 

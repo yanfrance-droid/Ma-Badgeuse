@@ -2,7 +2,7 @@
 **Application web mobile de suivi des heures de travail à planning variable**
 *Pensée pour le personnel de cantine scolaire, d'entretien des locaux et de garderie, avec un contrat annualisé.*
 
-Version actuelle : **0.3.0** (voir [CHANGELOG.md](CHANGELOG.md)).
+Version actuelle : **0.4.0** (voir [CHANGELOG.md](CHANGELOG.md)). La version installée s'affiche en bas du menu « Plus » et de l'écran de connexion.
 
 ---
 

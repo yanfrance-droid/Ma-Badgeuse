@@ -3,6 +3,7 @@ import { Modal } from '../Modal';
 import { OPEN_INSTALL_EVENT, isRunningInstalled } from '../../services/pwa';
 import { Download, History, LogOut, Monitor, Moon, Printer, Settings, ShieldCheck, Sun, UserCheck } from 'lucide-react';
 import type { WorkspaceModel } from '../../hooks/useWorkspace';
+import { APP_VERSION } from '../../version';
 
 /** Menu « Plus » : réglages, historique, compte, impression, thème, installation, déconnexion. */
 export const MoreMenu: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
@@ -79,6 +80,9 @@ export const MoreMenu: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
               </li>
             ))}
           </ul>
+          <p className="pt-2 pb-1 border-t border-slate-200 dark:border-slate-700 text-center text-xs text-slate-500 dark:text-slate-400">
+            Ma Badgeuse — version <strong className="font-bold">{APP_VERSION}</strong>
+          </p>
         </Modal>
       )}
     </>

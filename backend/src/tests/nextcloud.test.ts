@@ -221,6 +221,20 @@ describe('Sauvegarde Nextcloud', () => {
     assert.equal(noFolder.status, 400);
   });
 
+  test('dossier avec espaces et barres inverses : créé et utilisé tel quel', async () => {
+    const save = await call('admin', 'PUT', '/api/admin/nextcloud', { folder: 'Sauvegarde BD\\Ma badgeuse\\Auto' });
+    assert.equal(save.status, 200, save.data.error);
+    assert.equal(save.data.data.folder, 'Sauvegarde BD/Ma badgeuse/Auto');
+    const upload = await call('admin', 'POST', '/api/admin/nextcloud/upload');
+    assert.equal(upload.status, 200, upload.data.error);
+    assert.ok(nextcloud.folders.has('Sauvegarde BD/Ma badgeuse/Auto'));
+    assert.ok([...nextcloud.files.keys()].some((f) => f.startsWith('Sauvegarde BD/Ma badgeuse/Auto/ma-badgeuse_')));
+    // Remise du dossier des tests suivants, et de l'état des fichiers.
+    nextcloud.files.clear();
+    await call('admin', 'PUT', '/api/admin/nextcloud', { folder: 'Sauvegardes/Badgeuse' });
+    await db.run(`DELETE FROM app_settings WHERE setting_key = 'nextcloud_last_success_at'`);
+  });
+
   test("l'activation de l'envoi automatique lance le premier envoi tout de suite", async () => {
     assert.equal(nextcloud.files.size, 0);
     const res = await call('admin', 'PUT', '/api/admin/nextcloud', { enabled: true });

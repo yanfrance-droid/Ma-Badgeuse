@@ -207,6 +207,8 @@ export const apiSaveNextcloud = (body: {
   enabled?: boolean;
   frequency?: 'daily' | 'weekly';
   keep?: number;
+  hour?: number;
+  weekday?: number;
 }) => data<NextcloudConfig>('/admin/nextcloud', { method: 'PUT', body });
 export const apiStartNextcloudLogin = (url: string) =>
   data<{ flow_id: string; login_url: string }>('/admin/nextcloud/login-flow/start', { method: 'POST', body: { url } });

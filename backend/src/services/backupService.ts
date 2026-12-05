@@ -284,6 +284,7 @@ export async function resetServerAll(confirmation: unknown): Promise<{ success: 
 
 let autoBackupTimer: NodeJS.Timeout | null = null;
 let firstCheckTimer: NodeJS.Timeout | null = null;
+let nextcloudTimer: NodeJS.Timeout | null = null;
 
 /** Sauvegarde automatique : une par jour au plus, vérifiée toutes les heures. */
 export function startAutoBackupSchedule(): void {
@@ -299,20 +300,29 @@ export function startAutoBackupSchedule(): void {
     } catch (err) {
       console.error('[Backup] Échec de la sauvegarde automatique :', err);
     }
-    // Envoi vers Nextcloud (si activé) : indépendant de la sauvegarde locale, retenté chaque heure en cas d'échec.
+  };
+  // Envoi vers Nextcloud (si activé) : vérifié toutes les 5 minutes pour respecter
+  // l'heure choisie, indépendamment de la sauvegarde locale.
+  const runNextcloudCheck = async () => {
     try {
       await runScheduledNextcloudUpload();
     } catch (err: any) {
       console.error("[Nextcloud] Échec de l'envoi automatique :", err?.message ?? err);
     }
   };
-  firstCheckTimer = setTimeout(runCheck, 5000);
+  firstCheckTimer = setTimeout(async () => {
+    await runCheck();
+    await runNextcloudCheck();
+  }, 5000);
   autoBackupTimer = setInterval(runCheck, 60 * 60 * 1000);
+  nextcloudTimer = setInterval(runNextcloudCheck, 5 * 60 * 1000);
 }
 
 export function stopAutoBackupSchedule(): void {
   if (firstCheckTimer) clearTimeout(firstCheckTimer);
   if (autoBackupTimer) clearInterval(autoBackupTimer);
+  if (nextcloudTimer) clearInterval(nextcloudTimer);
+  nextcloudTimer = null;
   firstCheckTimer = null;
   autoBackupTimer = null;
 }

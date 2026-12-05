@@ -11,7 +11,7 @@ import http, { Server } from 'http';
 import { AddressInfo } from 'net';
 import { closeDatabase, db, initDatabase } from '../database';
 import { createApp } from '../app';
-import { runScheduledNextcloudUpload } from '../services/nextcloudService';
+import { lastScheduledSlot, runScheduledNextcloudUpload } from '../services/nextcloudService';
 
 const LOGIN_NAME = 'julie@exemple.fr';
 const USER_ID = 'julie';
@@ -24,6 +24,7 @@ class FakeNextcloud {
   folders = new Set<string>();
   files = new Map<string, number>();
   pollCalls = 0;
+  puts = 0;
   revoked = false;
 
   authorized(req: http.IncomingMessage): boolean {
@@ -91,6 +92,7 @@ class FakeNextcloud {
       assert.ok(this.folders.has(path.posix.dirname(target)), 'le dossier existe avant l’envoi');
       assert.equal(body.subarray(0, 15).toString('latin1'), 'SQLite format 3');
       this.files.set(target, body.length);
+      this.puts++;
       res.writeHead(201);
       return res.end();
     }
@@ -271,6 +273,67 @@ describe('Sauvegarde Nextcloud', () => {
     const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await runScheduledNextcloudUpload(tomorrow);
     assert.notDeepEqual([...nextcloud.files.keys()], before, 'nouvel envoi le lendemain');
+  });
+
+  test('créneau prévu : heure du jour, ou jour de la semaine à cette heure', () => {
+    const now = new Date(2026, 11, 5, 1, 30); // 5 décembre 2026, 01h30
+    assert.deepEqual(lastScheduledSlot(now, 'daily', 2, 1), new Date(2026, 11, 4, 2, 0), 'avant 2h : créneau de la veille');
+    assert.deepEqual(lastScheduledSlot(new Date(2026, 11, 5, 3, 0), 'daily', 2, 1), new Date(2026, 11, 5, 2, 0));
+    for (let weekday = 1; weekday <= 7; weekday++) {
+      const slot = lastScheduledSlot(now, 'weekly', 22, weekday);
+      assert.equal(slot.getDay(), weekday % 7, `jour ${weekday}`);
+      assert.equal(slot.getHours(), 22);
+      assert.ok(slot <= now && now.getTime() - slot.getTime() < 7 * 24 * 3600 * 1000);
+    }
+  });
+
+  test("heure et jour d'envoi : validés, renvoyés avec le prochain envoi", async () => {
+    assert.equal((await call('admin', 'PUT', '/api/admin/nextcloud', { hour: 24 })).status, 400);
+    assert.equal((await call('admin', 'PUT', '/api/admin/nextcloud', { weekday: 0 })).status, 400);
+    const res = await call('admin', 'PUT', '/api/admin/nextcloud', { hour: 22, weekday: 5, frequency: 'weekly' });
+    assert.equal(res.status, 200, res.data.error);
+    assert.equal(res.data.data.hour, 22);
+    assert.equal(res.data.data.weekday, 5);
+    const next = new Date(res.data.data.next_run_at);
+    assert.ok(next.getDay() === 5 && next.getHours() === 22, `prochain envoi un vendredi à 22h (${next})`);
+  });
+
+  test("envoi automatique : rien avant l'heure choisie, envoi juste après, rattrapage, nouvel essai horaire", async () => {
+    const setState = async (values: Record<string, string | null>) => {
+      for (const [key, value] of Object.entries(values)) {
+        await db.run(`DELETE FROM app_settings WHERE setting_key = ?`, [key]);
+        if (value !== null) await db.run(`INSERT INTO app_settings (setting_key, setting_value) VALUES (?, ?)`, [key, value]);
+      }
+    };
+    await call('admin', 'PUT', '/api/admin/nextcloud', { frequency: 'daily', hour: 10 });
+    const day = new Date(2030, 0, 15); // mardi 15 janvier 2030
+    const at = (d: number, h: number, m: number) => new Date(2030, 0, 15 + d, h, m);
+    await setState({ nextcloud_last_success_at: at(-1, 10, 1).toISOString(), nextcloud_last_attempt_at: at(-1, 10, 0).toISOString() });
+
+    let puts = nextcloud.puts;
+    await runScheduledNextcloudUpload(at(0, 9, 59));
+    assert.equal(nextcloud.puts, puts, 'pas avant 10h');
+    await runScheduledNextcloudUpload(at(0, 10, 3));
+    assert.equal(nextcloud.puts, puts + 1, 'envoi à 10h');
+
+    // Serveur éteint pendant le créneau : rattrapé au redémarrage, le lendemain matin.
+    await setState({ nextcloud_last_success_at: at(-1, 10, 1).toISOString(), nextcloud_last_attempt_at: at(-1, 10, 0).toISOString() });
+    puts = nextcloud.puts;
+    await runScheduledNextcloudUpload(at(1, 8, 0));
+    assert.equal(nextcloud.puts, puts + 1, 'créneau manqué rattrapé');
+
+    // Échec récent : pas de nouvel essai avant une heure.
+    await setState({
+      nextcloud_last_success_at: at(-1, 10, 1).toISOString(),
+      nextcloud_last_attempt_at: at(0, 10, 0).toISOString(),
+      nextcloud_last_error: 'panne'
+    });
+    puts = nextcloud.puts;
+    await runScheduledNextcloudUpload(at(0, 10, 30));
+    assert.equal(nextcloud.puts, puts, 'attente après un échec');
+    await runScheduledNextcloudUpload(at(0, 11, 5));
+    assert.equal(nextcloud.puts, puts + 1, 'nouvel essai une heure après');
+    assert.ok(day);
   });
 
   test('déconnexion : mot de passe oublié, révoqué dans Nextcloud, envoi désactivé', async () => {

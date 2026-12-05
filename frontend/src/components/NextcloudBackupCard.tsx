@@ -20,6 +20,9 @@ const SECONDARY_BTN =
 const POLL_INTERVAL_MS = 3000;
 const POLL_MAX_MS = 20 * 60 * 1000;
 
+const WEEKDAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+
 const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR') : 'jamais');
 
 /**
@@ -31,7 +34,7 @@ export const NextcloudBackupCard: React.FC = () => {
   const [config, setConfig] = useState<NextcloudConfig | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [serverUrl, setServerUrl] = useState('');
-  const [options, setOptions] = useState({ folder: '', frequency: 'daily' as 'daily' | 'weekly', keep: 30 });
+  const [options, setOptions] = useState({ folder: '', frequency: 'daily' as 'daily' | 'weekly', keep: 30, hour: 2, weekday: 1 });
   const [manual, setManual] = useState({ loginName: '', appPassword: '' });
   const [pendingLogin, setPendingLogin] = useState<{ loginUrl: string } | null>(null);
   const pollTimer = useRef<number | null>(null);
@@ -39,7 +42,7 @@ export const NextcloudBackupCard: React.FC = () => {
   const apply = (c: NextcloudConfig) => {
     setConfig(c);
     setServerUrl((current) => current || c.url);
-    setOptions({ folder: c.folder, frequency: c.frequency, keep: c.keep });
+    setOptions({ folder: c.folder, frequency: c.frequency, keep: c.keep, hour: c.hour, weekday: c.weekday });
   };
 
   const load = async () => {
@@ -156,7 +159,8 @@ export const NextcloudBackupCard: React.FC = () => {
         <div className="mt-2 space-y-1.5 leading-snug">
           <p>
             Ma Badgeuse envoie une copie complète de sa base (tous les comptes) dans un dossier de votre Nextcloud, chaque jour ou chaque
-            semaine. En cas d'échec (serveur éteint, réseau coupé), l'envoi est retenté toutes les heures.
+            semaine, à l'heure (et au jour) que vous choisissez, dans les 5 minutes qui suivent. Si le serveur était éteint à ce moment-là,
+            l'envoi est rattrapé dès son redémarrage. En cas d'échec (Nextcloud injoignable, réseau coupé), il est retenté toutes les heures.
           </p>
           <p className="font-bold">Double authentification (2FA) : tout est compatible.</p>
           <ol className="list-decimal pl-4 space-y-1">
@@ -203,6 +207,11 @@ export const NextcloudBackupCard: React.FC = () => {
           <div>
             Dossier : <strong className="break-all">{config.folder}</strong>
           </div>
+          {config.enabled && config.next_run_at && (
+            <div>
+              Prochain envoi : <strong>{new Date(config.next_run_at) <= new Date() ? 'dans les 5 minutes' : formatDate(config.next_run_at)}</strong>
+            </div>
+          )}
           <div>
             Dernier envoi réussi : <strong>{formatDate(config.last_success_at)}</strong>
             {config.last_file && <span className="text-slate-500 break-all"> ({config.last_file})</span>}
@@ -323,7 +332,7 @@ export const NextcloudBackupCard: React.FC = () => {
             onSubmit={(e) => {
               e.preventDefault();
               run('options', async () => {
-                await apiSaveNextcloud({ folder: options.folder, frequency: options.frequency, keep: options.keep });
+                await apiSaveNextcloud({ folder: options.folder, frequency: options.frequency, keep: options.keep, hour: options.hour, weekday: options.weekday });
                 return 'Réglages Nextcloud enregistrés.';
               });
             }}
@@ -343,6 +352,28 @@ export const NextcloudBackupCard: React.FC = () => {
                 >
                   <option value="daily">Chaque jour</option>
                   <option value="weekly">Chaque semaine</option>
+                </select>
+              </label>
+              {options.frequency === 'weekly' && (
+                <label className="text-[11px] font-bold space-y-0.5">
+                  <span className="block">Jour</span>
+                  <select value={options.weekday} onChange={(e) => setOptions({ ...options, weekday: Number(e.target.value) })} className={SMALL_INPUT}>
+                    {WEEKDAYS.map((day, i) => (
+                      <option key={day} value={i + 1}>
+                        {day}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label className="text-[11px] font-bold space-y-0.5">
+                <span className="block">Heure d'envoi</span>
+                <select value={options.hour} onChange={(e) => setOptions({ ...options, hour: Number(e.target.value) })} className={SMALL_INPUT}>
+                  {HOURS.map((h) => (
+                    <option key={h} value={h}>
+                      {String(h).padStart(2, '0')}h00
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className="text-[11px] font-bold space-y-0.5">

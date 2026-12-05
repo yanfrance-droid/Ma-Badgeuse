@@ -37,6 +37,8 @@ const KEYS = {
   folder: 'nextcloud_folder',
   frequency: 'nextcloud_frequency',
   keep: 'nextcloud_keep',
+  hour: 'nextcloud_hour',
+  weekday: 'nextcloud_weekday',
   lastSuccessAt: 'nextcloud_last_success_at',
   lastAttemptAt: 'nextcloud_last_attempt_at',
   lastError: 'nextcloud_last_error',
@@ -45,6 +47,10 @@ const KEYS = {
 
 const DEFAULT_FOLDER = 'Sauvegardes/MaBadgeuse';
 const DEFAULT_KEEP = 30;
+const DEFAULT_HOUR = 2;
+const DEFAULT_WEEKDAY = 1; // lundi (1 = lundi … 7 = dimanche)
+/** Après un échec, nouvel essai au plus une fois par heure. */
+const RETRY_DELAY_MS = 60 * 60 * 1000;
 
 // ----------------------------------------------------------------------------
 // Chiffrement du mot de passe d'application
@@ -128,6 +134,8 @@ interface FullConfig {
   folder: string;
   frequency: NextcloudFrequency;
   keep: number;
+  hour: number;
+  weekday: number;
   lastSuccessAt: string | null;
   lastAttemptAt: string | null;
   lastError: string | null;
@@ -139,6 +147,8 @@ async function loadConfig(): Promise<FullConfig> {
   const stored = s[KEYS.password] || '';
   const password = stored ? decrypt(stored) : null;
   const keep = Number(s[KEYS.keep]);
+  const hour = Number(s[KEYS.hour] ?? DEFAULT_HOUR);
+  const weekday = Number(s[KEYS.weekday] ?? DEFAULT_WEEKDAY);
   return {
     enabled: s[KEYS.enabled] === '1',
     url: s[KEYS.url] || '',
@@ -149,6 +159,8 @@ async function loadConfig(): Promise<FullConfig> {
     folder: s[KEYS.folder] || DEFAULT_FOLDER,
     frequency: s[KEYS.frequency] === 'weekly' ? 'weekly' : 'daily',
     keep: Number.isInteger(keep) && keep >= 1 ? keep : DEFAULT_KEEP,
+    hour: Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : DEFAULT_HOUR,
+    weekday: Number.isInteger(weekday) && weekday >= 1 && weekday <= 7 ? weekday : DEFAULT_WEEKDAY,
     lastSuccessAt: s[KEYS.lastSuccessAt] || null,
     lastAttemptAt: s[KEYS.lastAttemptAt] || null,
     lastError: s[KEYS.lastError] || null,
@@ -169,6 +181,9 @@ export async function getNextcloudConfig() {
     folder: c.folder,
     frequency: c.frequency,
     keep: c.keep,
+    hour: c.hour,
+    weekday: c.weekday,
+    next_run_at: c.enabled ? nextRunAt(c).toISOString() : null,
     last_success_at: c.lastSuccessAt,
     last_attempt_at: c.lastAttemptAt,
     last_error: c.lastError,
@@ -382,6 +397,8 @@ interface SaveInput {
   enabled?: unknown;
   frequency?: unknown;
   keep?: unknown;
+  hour?: unknown;
+  weekday?: unknown;
 }
 
 /**
@@ -406,6 +423,18 @@ export async function saveNextcloudConfig(input: SaveInput) {
     const keep = Number(input.keep);
     if (!Number.isInteger(keep) || keep < 1 || keep > 365) throw badRequest('Le nombre de sauvegardes à garder doit être un entier entre 1 et 365.');
     updates[KEYS.keep] = String(keep);
+  }
+
+  if (input.hour !== undefined) {
+    const hour = Number(input.hour);
+    if (!Number.isInteger(hour) || hour < 0 || hour > 23) throw badRequest("L'heure d'envoi doit être un entier entre 0 et 23.");
+    updates[KEYS.hour] = String(hour);
+  }
+
+  if (input.weekday !== undefined) {
+    const weekday = Number(input.weekday);
+    if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) throw badRequest("Le jour d'envoi doit être un entier entre 1 (lundi) et 7 (dimanche).");
+    updates[KEYS.weekday] = String(weekday);
   }
 
   const password = typeof input.app_password === 'string' ? input.app_password.trim() : '';
@@ -435,7 +464,7 @@ export async function saveNextcloudConfig(input: SaveInput) {
   // À l'activation, le premier envoi part tout de suite (en arrière-plan) au lieu
   // d'attendre la vérification horaire. Le résultat s'affiche dans l'administration.
   if (input.enabled === true && !current.enabled) {
-    runScheduledNextcloudUpload().catch((err) =>
+    runScheduledNextcloudUpload(new Date(), { ignoreRetryDelay: true }).catch((err) =>
       console.error("[Nextcloud] Échec du premier envoi après activation :", err?.message ?? err)
     );
   }
@@ -516,19 +545,53 @@ export async function uploadBackupToNextcloud(): Promise<{ filename: string; fol
 }
 
 /**
- * Appelée toutes les heures par la planification des sauvegardes : envoie une
- * sauvegarde si l'envoi automatique est actif et que la dernière réussite est
- * trop ancienne. Un échec est simplement retenté à l'heure suivante.
+ * Dernier créneau d'envoi prévu à `now` ou avant : aujourd'hui (ou hier) à l'heure
+ * choisie, ou le dernier jour choisi de la semaine à cette heure. Heure locale du serveur (TZ).
  */
-export async function runScheduledNextcloudUpload(now = new Date()): Promise<void> {
+export function lastScheduledSlot(now: Date, frequency: NextcloudFrequency, hour: number, weekday: number): Date {
+  const slot = new Date(now);
+  slot.setHours(hour, 0, 0, 0);
+  if (frequency === 'weekly') {
+    const targetDay = weekday % 7; // getDay() : 0 = dimanche
+    slot.setDate(slot.getDate() - ((slot.getDay() - targetDay + 7) % 7));
+    if (slot > now) slot.setDate(slot.getDate() - 7);
+  } else if (slot > now) {
+    slot.setDate(slot.getDate() - 1);
+  }
+  return slot;
+}
+
+function slotAfter(slot: Date, frequency: NextcloudFrequency): Date {
+  const next = new Date(slot);
+  next.setDate(next.getDate() + (frequency === 'weekly' ? 7 : 1));
+  return next;
+}
+
+function lastAttemptFailed(c: FullConfig): boolean {
+  return Boolean(c.lastError && c.lastAttemptAt && (!c.lastSuccessAt || c.lastAttemptAt > c.lastSuccessAt));
+}
+
+/** Prochain envoi automatique prévu (affiché dans l'administration). */
+function nextRunAt(c: FullConfig, now = new Date()): Date {
+  const slot = lastScheduledSlot(now, c.frequency, c.hour, c.weekday);
+  const done = c.lastSuccessAt && new Date(c.lastSuccessAt) >= slot;
+  if (done) return slotAfter(slot, c.frequency);
+  if (lastAttemptFailed(c)) return new Date(Math.max(now.getTime(), new Date(c.lastAttemptAt as string).getTime() + RETRY_DELAY_MS));
+  return now;
+}
+
+/**
+ * Appelée toutes les 5 minutes : envoie une sauvegarde si l'envoi automatique est
+ * actif et que le dernier créneau prévu (heure et jour choisis) n'a pas encore été
+ * honoré. Un créneau manqué (serveur éteint) est rattrapé dès que possible ; après
+ * un échec, le nouvel essai a lieu au plus une fois par heure.
+ */
+export async function runScheduledNextcloudUpload(now = new Date(), options: { ignoreRetryDelay?: boolean } = {}): Promise<void> {
   const config = await loadConfig();
   if (!config.enabled || uploading) return;
-  const intervalMs = (config.frequency === 'weekly' ? 7 : 1) * 24 * 60 * 60 * 1000;
-  if (config.lastSuccessAt) {
-    const last = new Date(config.lastSuccessAt);
-    const sameDay = last.toDateString() === now.toDateString();
-    if (config.frequency === 'daily' ? sameDay : now.getTime() - last.getTime() < intervalMs) return;
-  }
+  const slot = lastScheduledSlot(now, config.frequency, config.hour, config.weekday);
+  if (config.lastSuccessAt && new Date(config.lastSuccessAt) >= slot) return;
+  if (!options.ignoreRetryDelay && lastAttemptFailed(config) && now.getTime() - new Date(config.lastAttemptAt as string).getTime() < RETRY_DELAY_MS) return;
   const result = await uploadBackupToNextcloud();
   console.log(`[Nextcloud] Sauvegarde envoyée : ${result.folder}/${result.filename}`);
 }

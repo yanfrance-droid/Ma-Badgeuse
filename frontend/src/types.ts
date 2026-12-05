@@ -198,6 +198,9 @@ export interface NextcloudConfig {
   folder: string;
   frequency: 'daily' | 'weekly';
   keep: number;
+  hour: number;
+  weekday: number;
+  next_run_at: string | null;
   last_success_at: string | null;
   last_attempt_at: string | null;
   last_error: string | null;

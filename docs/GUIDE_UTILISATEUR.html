@@ -1,0 +1,443 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Guide utilisateur — Ma Badgeuse 0.3.0</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 12mm 14mm 12mm 14mm;
+      @bottom-right {
+        content: counter(page) " / " counter(pages);
+        font-size: 8pt;
+        color: #64748b;
+      }
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #1e293b;
+      line-height: 1.45;
+      font-size: 9.3pt;
+      background: #ffffff;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Cover / Header */
+    .header-box {
+      background: linear-gradient(135deg, #0d2b52 0%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 18px 20px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    .header-box h1 {
+      margin: 0 0 4px 0;
+      font-size: 19pt;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+    }
+    .header-box .subtitle {
+      font-size: 10.5pt;
+      color: #93c5fd;
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 8.5pt;
+      color: #cbd5e1;
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      padding-top: 8px;
+    }
+    .meta-bar span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .badge {
+      background: #3b82f6;
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      font-weight: 600;
+      font-size: 8pt;
+      display: inline-block;
+    }
+
+    h2 {
+      color: #0d2b52;
+      font-size: 12pt;
+      font-weight: 700;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 3px;
+      margin-top: 14px;
+      margin-bottom: 8px;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    h3 {
+      color: #1e3a8a;
+      font-size: 10pt;
+      font-weight: 600;
+      margin-top: 10px;
+      margin-bottom: 4px;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 6px 0;
+    }
+
+    ul, ol {
+      margin: 0 0 8px 0;
+      padding-left: 18px;
+    }
+    li {
+      margin-bottom: 3px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-size: 8.5pt;
+    }
+
+    pre {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 8px 11px;
+      border-radius: 6px;
+      font-size: 8.2pt;
+      line-height: 1.35;
+      overflow-x: auto;
+      margin: 4px 0 8px 0;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+
+    /* Callouts */
+    .callout {
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin: 8px 0;
+      font-size: 8.7pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .callout-info {
+      background: #eff6ff;
+      border-left: 4px solid #3b82f6;
+      color: #1e40af;
+    }
+    .callout-success {
+      background: #ecfdf5;
+      border-left: 4px solid #10b981;
+      color: #065f46;
+    }
+    .callout-warning {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      color: #92400e;
+    }
+    .callout strong {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 9pt;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6px 0 10px 0;
+      font-size: 8.5pt;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    th {
+      background: #f8fafc;
+      color: #334155;
+      text-align: left;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-bottom: 2px solid #cbd5e1;
+      border-top: 1px solid #e2e8f0;
+    }
+    td {
+      padding: 5px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    tr:nth-child(even) td {
+      background: #fbfcfe;
+    }
+
+    .step-number {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      background: #0d2b52;
+      color: #ffffff;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 18px;
+      font-size: 7.8pt;
+      font-weight: 700;
+      margin-right: 5px;
+    }
+
+    .page-break {
+      page-break-before: always;
+      break-before: always;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 8px 0;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .card {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 10px;
+      background: #ffffff;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .card h4 {
+      margin: 0 0 3px 0;
+      color: #0d2b52;
+      font-size: 9pt;
+      font-weight: 700;
+    }
+  
+    /* Captures d'écran du téléphone */
+    .shots {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin: 10px 0 12px 0;
+      page-break-inside: avoid;
+    }
+    .shots img {
+      width: 205px;
+      border-radius: 14px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-box">
+    <div style="margin-bottom: 5px;">
+      <span class="badge">GUIDE UTILISATEUR</span>
+      <span class="badge" style="background:#0ea5e9;">VERSION 0.3.0</span>
+      <span class="badge" style="background:#10b981;">SMARTPHONE</span>
+    </div>
+    <h1>Guide utilisateur — Ma Badgeuse</h1>
+    <div class="subtitle">Pointer ses heures, suivre ses compteurs, poser ses congés et transmettre son relevé, au doigt sur le téléphone</div>
+    <div class="meta-bar">
+      <span><strong>Pour qui :</strong> cantine scolaire, entretien des locaux, garderie</span>
+      <span><strong>Sur quoi :</strong> téléphone Android ou iPhone</span>
+      <span><strong>Mise à jour :</strong> Version 0.3.0 (Décembre 2026 : sauvegarde Nextcloud)</span>
+    </div>
+  </div>
+
+  <p>L'application calcule vos heures à votre place : vous indiquez quand vous arrivez et quand vous partez, elle tient vos compteurs.</p>
+
+  <h2>1. Se connecter</h2>
+  <ul>
+    <li><strong>Tout premier lancement :</strong> l'écran propose de créer le <strong>compte administrateur</strong>. C'est le compte de la personne qui gère le serveur.</li>
+    <li><strong>Ensuite :</strong> chaque personne reçoit un compte créé par l'administrateur (<em>Réglages → Administration → Comptes</em>), avec un mot de passe provisoire à changer à la première connexion.</li>
+    <li><strong>Mot de passe :</strong> 10 caractères minimum. Pour le changer : <em>Réglages → Mon compte</em>.</li>
+    <li><strong>Mot de passe oublié :</strong> demandez à l'administrateur de vous donner un mot de passe temporaire.</li>
+    <li><strong>Déconnexion :</strong> touchez la pastille avec votre initiale en haut à droite (ou <strong>Plus</strong>), puis <strong>Se déconnecter</strong>.</li>
+  </ul>
+
+  <h3>Se repérer</h3>
+  <ul>
+    <li><strong>En haut :</strong> le mois affiché, le bouton <strong>Annuler</strong> et votre pastille de compte.</li>
+    <li><strong>En bas</strong>, à portée de pouce : <strong>Pointer</strong> (formulaire du jour), <strong>Congés</strong>, <strong>Bilan</strong> (bilan annuel), <strong>Envoyer</strong> (transmettre le récapitulatif) et <strong>Plus</strong> (réglages, historique, mon compte, impression, thème, installation, administration, déconnexion).</li>
+  </ul>
+  <div class="shots">
+    <img src="screenshots/01_cockpit_mobile.png" alt="Écran d'accueil avec la barre de navigation du bas">
+    <img src="screenshots/06_menu_plus.png" alt="Menu Plus">
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>2. Installer l'application sur le téléphone</h2>
+  <div class="grid-2">
+    <div class="card" style="border-top: 4px solid #10b981;">
+      <h4>🤖 Android (Chrome)</h4>
+      <p style="font-size: 8.4pt; margin: 0 0 4px 0;">À la première ouverture, une fenêtre <strong>« Installer Ma Badgeuse »</strong> s'affiche :</p>
+      <ul style="font-size: 8.4pt;">
+        <li>si le bouton <strong>Installer l'application</strong> est présent, touchez-le : l'icône arrive sur l'écran d'accueil ;</li>
+        <li>sinon (accès sans HTTPS), suivez les 3 étapes affichées : <strong>3 points</strong> en haut à droite → <strong>« Installer l'application »</strong> ou <strong>« Ajouter à l'écran d'accueil »</strong> → <strong>Ajouter</strong>, puis touchez <strong>C'est fait</strong>.</li>
+      </ul>
+      <p style="font-size: 7.8pt; color: #047857; margin: 4px 0 0 0;"><em>Une fois installée (ou après « Ne plus proposer »), la fenêtre ne revient plus. « Plus tard » la reporte à la prochaine ouverture. Elle reste dans Plus → Installer l'application.</em></p>
+    </div>
+    <div class="card" style="border-top: 4px solid #0284c7;">
+      <h4>📱 iPhone (Safari)</h4>
+      <ol style="font-size: 8.4pt;">
+        <li>Ouvrez l'adresse de l'application dans <strong>Safari</strong>.</li>
+        <li>Touchez <strong>Partager</strong> (carré avec une flèche).</li>
+        <li>Touchez <strong>« Sur l'écran d'accueil »</strong>, puis <strong>« Ajouter »</strong>.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="shots">
+    <img src="screenshots/07_installation_android.png" alt="Fenêtre Installer Ma Badgeuse">
+  </div>
+  <div class="callout callout-info">
+    <strong>Bon à savoir</strong>
+    L'icône ouvre l'application en plein écran. Une connexion au serveur reste nécessaire (pas de mode hors ligne).
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>3. Pointer sa journée</h2>
+  <p><span class="step-number">1</span> Vos <strong>horaires habituels</strong> sont pré-remplis (par défaut 10:45 - 14:45, 4 h, sans pause).</p>
+  <p><span class="step-number">2</span> Si votre journée a été différente, changez l'heure d'arrivée, de départ ou la pause : l'écart s'affiche aussitôt (ex. départ à 15:15 → <strong>+0 h 30</strong>).</p>
+  <p><span class="step-number">3</span> Touchez <strong>Enregistrer ma journée</strong>.</p>
+  <p><span class="step-number">4</span> Les jours de semaine, un bandeau <strong>« Aujourd'hui non pointé »</strong> permet d'enregistrer vos horaires habituels en un geste (<strong>Oui, valider ma journée en 1 clic</strong>).</p>
+  <div class="shots">
+    <img src="screenshots/02_pointage_quotidien.png" alt="Formulaire de pointage du jour">
+    <img src="screenshots/03_livre_de_preuves.png" alt="Livre de preuves du mois">
+  </div>
+  <p><strong>Changer vos horaires habituels :</strong> bouton <strong>Modifier</strong> à côté des horaires, ou <em>Plus → Réglages et horaires</em>. Vous pouvez y indiquer aussi votre nom, votre employeur et votre poste (affichés sur les relevés imprimés).</p>
+
+  <div class="page-break"></div>
+
+  <h2>4. Absences, congés et périodes</h2>
+  <ul>
+    <li>Pour un jour d'absence : <strong>Absence / Exceptionnel</strong>, choisissez le <strong>motif</strong>, puis comment la journée compte :
+      <ul>
+        <li>🟢 <strong>Validé au mois :</strong> les heures comptent comme travaillées ;</li>
+        <li>🔴 <strong>À rattraper :</strong> les heures s'ajoutent à « Je dois » ;</li>
+        <li>⚪ <strong>Neutre :</strong> rien ne change.</li>
+      </ul>
+    </li>
+    <li>Pour plusieurs jours (vacances, arrêt) : <strong>Congés</strong> dans la barre du bas. Les journées que vous aviez saisies à la main ne sont pas écrasées. La même fenêtre liste les périodes déjà posées et permet de les supprimer.</li>
+  </ul>
+  <div class="shots">
+    <img src="screenshots/05_poser_periode.png" alt="Poser une période de congés">
+    <img src="screenshots/04_bilan_annuel_scolaire.png" alt="Bilan annuel scolaire">
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>5. Comprendre vos deux compteurs</h2>
+  <table>
+    <thead><tr><th style="width:50%; text-align:center;">ON ME DOIT</th><th style="width:50%; text-align:center;">JE DOIS</th></tr></thead>
+    <tbody><tr>
+      <td style="text-align:center;">heures faites en plus<br><strong style="font-size:13pt; color:#047857;">+ 2 h 00</strong></td>
+      <td style="text-align:center;">heures à rattraper<br><strong style="font-size:13pt; color:#be123c;">0 h 00</strong></td>
+    </tr></tbody>
+  </table>
+  <ul>
+    <li>Vos heures en plus <strong>effacent d'abord</strong> vos heures à rattraper. Ex. : 4 h à rattraper puis 6 h en plus → <strong>Je dois 0 h</strong>, <strong>On me doit +2 h</strong>.</li>
+    <li><strong>Rajouter :</strong> pour reporter un ancien solde.</li>
+    <li><strong>C'est réglé / C'est rattrapé :</strong> quand l'employeur a payé ou que vous avez récupéré des heures (pas plus que le solde affiché, pas à une date future).</li>
+    <li>Les compteurs ne sont jamais remis à zéro à la fin du mois.</li>
+  </ul>
+
+  <h2>6. Valider un mois</h2>
+  <p>Quand un mois est terminé et vérifié, touchez <strong>Valider et verrouiller le mois</strong> (encart de l'objectif du mois). Plus rien ne peut être modifié sur ce mois (journées, périodes, règlements, objectif) tant que vous ne l'avez pas <strong>rouvert</strong> avec le même bouton.</p>
+
+  <h2>7. Annuler une erreur, voir l'historique</h2>
+  <ul>
+    <li><strong>Annuler</strong> (en-tête) revient sur votre dernière modification.</li>
+    <li><em>Plus → Historique des modifications</em> liste vos 100 dernières modifications ; celles qui ont été annulées sont barrées.</li>
+  </ul>
+
+  <h2>8. Transmettre, imprimer, exporter</h2>
+  <ul>
+    <li><strong>Envoyer</strong> (barre du bas) : WhatsApp, e-mail, SMS ou copie du récapitulatif. Le numéro et l'adresse du destinataire sont enregistrés dans votre compte.</li>
+    <li><strong>Plus → Imprimer ou enregistrer le relevé (PDF) :</strong> relevé du mois avec cadres de visa. Le bilan annuel s'imprime depuis <strong>Bilan</strong>.</li>
+    <li><strong>Export CSV</strong> (Livre de preuves) : fichier à ouvrir dans Excel ou LibreOffice.</li>
+  </ul>
+
+  <h2>9. Effacer mes données</h2>
+  <p><em>Réglages → Mon compte → Effacer mes données</em>, puis tapez <code>RESET</code>.</p>
+  <ul>
+    <li>Efface vos journées, périodes, règlements, objectifs mensuels et votre historique.</li>
+    <li><strong>Conserve</strong> votre compte et vos réglages. Les autres comptes ne sont pas touchés.</li>
+    <li>Une sauvegarde de sécurité est faite sur le serveur avant l'effacement (l'administrateur peut la restaurer).</li>
+  </ul>
+
+  <div class="page-break"></div>
+
+  <h2>10. Administration (comptes administrateurs)</h2>
+  <p>Le bouton <strong>Admin</strong> de l'en-tête (ou <em>Réglages → Administration</em>) permet de :</p>
+  <ul>
+    <li>voir l'état de la base et l'optimiser ;</li>
+    <li>créer une sauvegarde, télécharger la base ou une sauvegarde, restaurer une sauvegarde du serveur ou un fichier <code>.sqlite</code> (le fichier est vérifié avant, une sauvegarde de sécurité est faite) ;</li>
+    <li>gérer les comptes : créer, donner un mot de passe temporaire, donner ou retirer le rôle administrateur, supprimer ;</li>
+    <li>ouvrir ou fermer l'inscription libre depuis l'écran de connexion ;</li>
+    <li>envoyer automatiquement les sauvegardes sur <strong>Nextcloud</strong> (section 11) ;</li>
+    <li>effacer les données de tous les comptes (<code>RESET_SERVEUR</code>).</li>
+  </ul>
+
+  <h2>11. Sauvegarde sur Nextcloud (comptes administrateurs)</h2>
+  <p>Une copie de toute la base (tous les comptes) peut partir automatiquement dans un dossier de votre Nextcloud. Ça marche aussi si votre compte Nextcloud a la <strong>double authentification</strong> (code 2FA).</p>
+
+  <h3>Se connecter (une seule fois)</h3>
+  <p><span class="step-number">1</span> <em>Plus → Administration → Sauvegarde sur Nextcloud</em> : saisissez l'adresse de votre Nextcloud (celle que vous tapez dans le navigateur).</p>
+  <p><span class="step-number">2</span> Touchez <strong>Se connecter avec Nextcloud</strong> : un onglet Nextcloud s'ouvre. Connectez-vous normalement (mot de passe puis code 2FA), puis touchez <strong>Autoriser l'accès</strong>.</p>
+  <p><span class="step-number">3</span> Revenez dans Ma Badgeuse : la connexion est reconnue en quelques secondes. Vous pouvez fermer l'onglet Nextcloud.</p>
+
+  <div class="callout callout-success">
+    <strong>🔐 Votre mot de passe Nextcloud n'est jamais donné à Ma Badgeuse</strong>
+    Nextcloud lui crée un <em>mot de passe d'application</em>, que vous pouvez retirer quand vous voulez (dans Nextcloud : <em>Paramètres personnels → Sécurité</em>). Si l'onglet ne s'ouvre pas : créez vous-même un mot de passe d'application dans Nextcloud (« Créer un nouveau mot de passe d'application ») et collez-le dans <em>Connexion manuelle</em>.
+  </div>
+
+  <h3>Régler les envois</h3>
+  <ul>
+    <li><strong>Dossier :</strong> où vous voulez, par exemple <code>Sauvegarde BD\Ma badgeuse\Auto</code> (les <code>\</code> comme les <code>/</code> sont acceptés ; le dossier est créé s'il n'existe pas).</li>
+    <li><strong>Fréquence :</strong> chaque jour ou chaque semaine ; <strong>Jour</strong> (pour chaque semaine) et <strong>Heure d'envoi</strong> (02h00 par défaut).</li>
+    <li><strong>Copies gardées :</strong> au-delà, les plus anciennes sont supprimées (30 par défaut). Vos autres fichiers du dossier ne sont jamais touchés.</li>
+    <li>Touchez <strong>Enregistrer les réglages</strong>, puis <strong>Envoyer maintenant</strong> pour vérifier, et cochez <strong>Envoi automatique</strong>.</li>
+  </ul>
+
+  <h3>Lire l'état</h3>
+  <ul>
+    <li>La pastille indique : <strong>Automatique</strong> (tout va bien), <strong>Aucun envoi encore</strong>, <strong>Envoi en cours…</strong>, <strong>Échec du dernier envoi</strong> (le message d'erreur s'affiche dessous) ou <strong>Connecté, en pause</strong>.</li>
+    <li>La carte affiche le dossier, la date du <strong>prochain envoi</strong> et celle du dernier envoi réussi.</li>
+    <li>L'envoi part dans les 5 minutes après l'heure choisie ; si le serveur était éteint, il est fait dès son redémarrage ; en cas d'échec, il est retenté toutes les heures.</li>
+  </ul>
+
+  <h3>Restaurer depuis Nextcloud</h3>
+  <p>Téléchargez le fichier <code>ma-badgeuse_….sqlite</code> voulu depuis Nextcloud, puis <em>Administration → Sauvegardes → Restaurer depuis un fichier</em>. Toutes les données sont remplacées par celles du fichier (une sauvegarde de sécurité est faite avant).</p>
+
+  <div class="callout callout-warning">
+    <strong>⚠️ Données de tous les comptes</strong>
+    Les fichiers envoyés contiennent les données de tous les comptes : rangez-les dans un dossier Nextcloud non partagé.
+  </div>
+
+  <div style="margin-top: 25px; text-align: center; font-size: 8.5pt; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 10px;">
+    Ma Badgeuse 0.3.0 — Guide utilisateur — Dépôt : <code>https://github.com/yanfrance-droid/Ma-Badgeuse.git</code>
+  </div>
+
+</body>
+</html>

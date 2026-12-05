@@ -43,7 +43,8 @@ Conformément aux standards Linux et pour assurer une compatibilité parfaite av
 ├── gestion-ma-badgeuse.sh    # Le script interactif tout-en-un d'administration
 ├── README.md & USER_GUIDE.md # Documentations technique et utilisateur
 ├── data/                     # [PERSISTANT, uid 1000] Contient database.sqlite (vos données)
-│   └── database.sqlite
+│   ├── database.sqlite
+│   └── secret.key            # Clé de chiffrement du mot de passe Nextcloud (créée au besoin)
 └── backups/                  # [PERSISTANT, uid 1000] Sauvegardes horodatées
     ├── auto_backup_*.sqlite  # Sauvegardes quotidiennes automatiques (14 conservées)
     ├── safety_*.sqlite       # Sauvegardes de sécurité avant mise à jour (20 conservées)

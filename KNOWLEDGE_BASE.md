@@ -1,7 +1,7 @@
 # Base de Connaissances & Spécifications Métier (KNOWLEDGE_BASE.md)
 **Application :** Ma Badgeuse  
 **Version :** 0.3.0  
-**Date :** 23 novembre 2026  
+**Date :** 23 novembre 2026 (mise à jour le 5 décembre 2026 : sauvegarde Nextcloud)  
 **Cible :** Salariée de cantine scolaire & entretien communal (horaires variables, annualisation, forte saisonnalité)
 
 ---
@@ -130,6 +130,15 @@ L'accueil mobile présente en haut d'écran la **Vignette Phare** :
 ### 3.5. Administration du serveur (administrateurs)
 - État de la base, optimisation (`VACUUM`), sauvegardes (création, liste, téléchargement), restauration depuis le serveur ou un fichier (vérifié avant remplacement, sauvegarde de sécurité, retour arrière automatique en cas d'échec), effacement des données de tous les comptes (`RESET_SERVEUR`).
 - Rotation : 14 sauvegardes quotidiennes, 20 sauvegardes de sécurité.
+
+### 3.6. Sauvegarde externe sur Nextcloud (`backend/src/services/nextcloudService.ts`)
+- **Connexion compatible 2FA** : Login Flow v2 de Nextcloud (`POST /index.php/login/v2`, puis interrogation du point `poll` toutes les 3 s pendant 20 min au plus) qui renvoie un **mot de passe d'application** ; ou saisie manuelle d'un mot de passe d'application, vérifiée avant enregistrement. Le mot de passe principal n'est jamais demandé ni stocké.
+- **Stockage** : réglages dans `app_settings` (clés `nextcloud_*` : adresse, nom de connexion, identifiant interne, dossier, fréquence, heure, jour, copies gardées, état du dernier envoi). Le mot de passe d'application est chiffré en AES-256-GCM (`v1:iv:tag:données`) avec une clé de 32 octets dans `data/secret.key` (créée au premier besoin, droits 600), **hors de la base** : les fichiers de sauvegarde ne permettent pas de le retrouver. Il n'est jamais renvoyé par l'API (`has_password` seulement).
+- **Envoi** : instantané `VACUUM INTO` dans `backups/tmp/`, création du dossier (`MKCOL`), envoi (`PUT`) de `ma-badgeuse_AAAAMMJJ-HHMMSSmmm.sqlite`, puis rotation (`PROPFIND` + `DELETE`) limitée aux fichiers `ma-badgeuse_*.sqlite`. L'identifiant interne de l'utilisateur est lu par l'API OCS (`/ocs/v1.php/cloud/user`), car il peut différer du nom de connexion.
+- **Planification** : vérification toutes les 5 minutes. Un envoi est dû si le dernier créneau (chaque jour à l'heure choisie, ou chaque semaine le jour choisi à cette heure, heure locale du serveur) est postérieur au dernier envoi réussi ; un créneau manqué est donc rattrapé. Après un échec, nouvel essai au plus une fois par heure. L'activation par l'administrateur déclenche un envoi immédiat.
+- **Dossier** : chemin saisi librement ; les `\`, guillemets, adresses copiées depuis Nextcloud (`?dir=`) et adresses WebDAV sont convertis en chemin ; `.`, `..` et `: * ? " < > |` sont refusés.
+- **Déconnexion** : révocation du mot de passe d'application (`DELETE /ocs/v2.php/core/apppassword`), suppression des identifiants, envoi désactivé.
+- **Restauration** : un fichier venant de Nextcloud se restaure comme toute sauvegarde (*Restaurer depuis un fichier*). Les réglages Nextcloud redeviennent ceux du fichier ; si `data/secret.key` diffère, il faut se reconnecter (`password_unreadable`).
 
 ---
 

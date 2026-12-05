@@ -247,7 +247,7 @@
       <span><strong>Projet :</strong> Ma Badgeuse (Suivi Heures Pro)</span>
       <span><strong>Port par défaut :</strong> 3000 (HTTP)</span>
       <span><strong>Auteur :</strong> Yann &amp; DeepMind Team</span>
-      <span><strong>Mise à jour :</strong> Version 0.3.0 (Novembre 2026)</span>
+      <span><strong>Mise à jour :</strong> Version 0.3.0 (Décembre 2026 : sauvegarde Nextcloud)</span>
     </div>
   </div>
 
@@ -318,7 +318,8 @@
 ├── gestion-ma-badgeuse.sh    # Le script interactif tout-en-un d'administration
 ├── README.md &amp; USER_GUIDE.md # Documentations technique et utilisateur
 ├── data/                     # [PERSISTANT, uid 1000] Contient database.sqlite (vos données)
-│   └── database.sqlite
+│   ├── database.sqlite
+│   └── secret.key            # Clé de chiffrement du mot de passe Nextcloud (créée au besoin)
 └── backups/                  # [PERSISTANT, uid 1000] Sauvegardes horodatées
     ├── auto_backup_*.sqlite  # Sauvegardes quotidiennes automatiques (14 conservées)
     ├── safety_*.sqlite       # Sauvegardes de sécurité avant mise à jour (20 conservées)
@@ -515,6 +516,37 @@ docker compose up -d</code></pre>
   </ul>
 
   <!-- PAGE 5 -->
+  <div class="page-break"></div>
+
+  <h3>Sauvegarde externe sur Nextcloud (compatible double authentification)</h3>
+  <p>
+    Une copie de la base peut être envoyée automatiquement dans un dossier de votre Nextcloud, chaque jour ou chaque semaine, à l'heure (et au jour) choisis. Réglages : <em>Plus ➔ Administration ➔ Sauvegarde sur Nextcloud</em> (une aide détaillée est intégrée à l'écran).
+  </p>
+
+  <p><span class="step-number">1</span> <strong>Saisissez l'adresse de votre Nextcloud</strong> (ex. <code>https://cloud.maison.fr</code>).</p>
+  <p><span class="step-number">2</span> <strong>Cliquez sur « Se connecter avec Nextcloud » :</strong> un onglet Nextcloud s'ouvre. Connectez-vous normalement (mot de passe <strong>puis code 2FA</strong>) et cliquez sur <em>« Autoriser l'accès »</em>. Ma Badgeuse détecte la connexion toute seule.</p>
+  <p><span class="step-number">3</span> <strong>Réglez et vérifiez :</strong> choisissez le dossier, la fréquence (chaque jour ou chaque semaine), le jour pour l'envoi hebdomadaire (lundi par défaut), l'heure d'envoi (02h00 par défaut) et le nombre de copies gardées (30 par défaut). Cliquez sur <strong>« Envoyer maintenant »</strong>, puis cochez <strong>« Envoi automatique »</strong>. L'écran indique la date du prochain envoi.</p>
+
+  <div class="callout callout-success">
+    <strong>🔐 Pourquoi c'est compatible 2FA :</strong>
+    Nextcloud fournit à Ma Badgeuse un <em>mot de passe d'application</em> (Login Flow v2) qui lui est réservé. Votre mot de passe principal n'est jamais transmis. Ce mot de passe d'application est stocké <b>chiffré</b> (AES-256-GCM) ; la clé est dans <code>data/secret.key</code>, hors de la base, donc absente des fichiers de sauvegarde. Il peut être révoqué à tout moment dans Nextcloud (<em>Paramètres personnels ➔ Sécurité ➔ Appareils et sessions</em>) ; le bouton « Déconnecter Nextcloud » le révoque aussi.
+  </div>
+
+  <div class="callout callout-info">
+    <strong>Connexion manuelle</strong> (si le serveur Ma Badgeuse ne peut pas joindre la page de connexion) :
+    dans Nextcloud, <em>Paramètres personnels ➔ Sécurité</em>, créez un mot de passe d'application nommé « Ma Badgeuse », puis copiez le nom d'utilisateur et le mot de passe dans la section « Connexion manuelle ».
+  </div>
+
+  <ul>
+    <li><strong>Connexion réseau :</strong> c'est le <strong>serveur</strong> Ma Badgeuse qui contacte Nextcloud ; il doit pouvoir le joindre (DNS, pare-feu). Préférez une adresse en <code>https://</code>.</li>
+    <li><strong>Certificat auto-signé :</strong> montez le certificat de votre autorité dans le conteneur et ajoutez <code>NODE_EXTRA_CA_CERTS=/chemin/ca.pem</code> dans <code>docker-compose.yml</code>.</li>
+    <li><strong>Heure d'envoi :</strong> l'envoi part dans les 5 minutes qui suivent l'heure choisie (heure du serveur, fuseau <code>APP_TIMEZONE</code>). Si le serveur était éteint à ce moment-là, l'envoi est rattrapé dès son redémarrage. En cas d'échec, il est retenté toutes les heures ; la dernière erreur s'affiche dans l'administration.</li>
+    <li><strong>Dossier :</strong> chemin libre, par exemple <code>Sauvegarde BD\Ma badgeuse\Auto</code> (les <code>\</code> et les <code>/</code> sont acceptés, l'adresse copiée depuis Nextcloud aussi) ; il est créé s'il n'existe pas.</li>
+    <li><strong>Contenu :</strong> les fichiers envoyés (<code>ma-badgeuse_AAAAMMJJ-HHMMSSmmm.sqlite</code>) contiennent les données de <strong>tous les comptes</strong> : utilisez un dossier non partagé. Pour restaurer, téléchargez le fichier depuis Nextcloud puis utilisez <em>Restaurer depuis un fichier</em>.</li>
+    <li><strong>Autre serveur ou clé perdue :</strong> après la restauration d'une base venant d'un autre serveur (ou si <code>data/secret.key</code> est perdu), le mot de passe d'application ne peut plus être relu : il suffit de se reconnecter. Sauvegardez <code>data/secret.key</code> avec le reste du dossier <code>data/</code>.</li>
+  </ul>
+
+  <!-- PAGE 6 -->
   <div class="page-break"></div>
 
   <!-- SECTION 9 -->

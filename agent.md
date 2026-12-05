@@ -2,7 +2,7 @@
 **Application :** Ma Badgeuse  
 **Version :** 0.3.0  
 **Environnement cible :** Auto-hébergement Docker sur Proxmox (Debian LXC / VM)  
-**Date :** 23 novembre 2026
+**Date :** 23 novembre 2026 (mise à jour le 5 décembre 2026 : sauvegarde Nextcloud)
 
 ---
 
@@ -88,6 +88,7 @@ PRAGMA busy_timeout = 5000;
 - **Anti-Bruteforce :** 5 échecs par compte → 15 minutes ; limites par adresse IP.
 - **Administration :** rôle `is_admin` vérifié par le serveur (`requireAdmin`) ; aucun code PIN. Pas de compte par défaut : le premier compte créé est administrateur.
 - **Entrées :** toute donnée reçue est validée avec les fonctions de `backend/src/http.ts` ; erreurs via `HttpError`, jamais de message interne renvoyé au client.
+- **Sauvegarde Nextcloud :** tout accès à Nextcloud passe par `backend/src/services/nextcloudService.ts` (seule partie du serveur qui contacte un service extérieur). Ne jamais demander ni stocker le mot de passe principal Nextcloud : uniquement un mot de passe d'application (Login Flow v2 ou saisie manuelle). Il reste chiffré en base avec la clé `data/secret.key` et n'est jamais renvoyé au navigateur ni écrit dans les journaux. Les routes sont sous `/api/admin/nextcloud` (administrateurs). Les tests (`backend/src/tests/nextcloud.test.ts`) utilisent un faux serveur Nextcloud local : ne jamais tester contre un vrai serveur.
 
 ### 3.3. Utilisation sur smartphone (usage exclusif)
 - L'application est utilisée **uniquement sur téléphone** : concevoir chaque écran pour une largeur de 360 à 430 px, au pouce. Zones tactiles d'au moins 44 px, actions principales dans la **barre de navigation du bas** (Pointer, Congés, Bilan, Envoyer, Plus), le reste dans le menu « Plus ». Respecter les marges `env(safe-area-inset-*)`.

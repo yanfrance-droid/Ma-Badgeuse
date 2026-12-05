@@ -136,4 +136,36 @@ Le bouton **Admin** de l'en-tête (ou *Réglages → Administration*) permet de 
 - créer une sauvegarde, télécharger la base ou une sauvegarde, restaurer une sauvegarde du serveur ou un fichier `.sqlite` (le fichier est vérifié avant, une sauvegarde de sécurité est faite) ;
 - gérer les comptes : créer, donner un mot de passe temporaire, donner ou retirer le rôle administrateur, supprimer ;
 - ouvrir ou fermer l'inscription libre depuis l'écran de connexion ;
+- envoyer automatiquement les sauvegardes sur **Nextcloud** (voir ci-dessous) ;
 - effacer les données de tous les comptes (`RESET_SERVEUR`).
+
+---
+
+## ☁️ 11. Sauvegarde sur Nextcloud (comptes administrateurs)
+
+Une copie de toute la base (tous les comptes) peut partir automatiquement dans un dossier de votre Nextcloud. Ça marche aussi si votre compte Nextcloud a la **double authentification** (code 2FA).
+
+### Se connecter (une seule fois)
+1. *Plus → Administration → Sauvegarde sur Nextcloud* : saisissez l'adresse de votre Nextcloud (celle que vous tapez dans le navigateur).
+2. Touchez **Se connecter avec Nextcloud** : un onglet Nextcloud s'ouvre. Connectez-vous normalement (mot de passe puis code 2FA), puis touchez **Autoriser l'accès**.
+3. Revenez dans Ma Badgeuse : la connexion est reconnue en quelques secondes. Vous pouvez fermer l'onglet Nextcloud.
+
+Votre mot de passe Nextcloud n'est jamais donné à Ma Badgeuse : Nextcloud lui crée un **mot de passe d'application**, que vous pouvez retirer quand vous voulez (dans Nextcloud : *Paramètres personnels → Sécurité*).
+
+> Si l'onglet ne s'ouvre pas : créez vous-même un mot de passe d'application dans Nextcloud (*Paramètres personnels → Sécurité*, « Créer un nouveau mot de passe d'application ») et collez-le dans **Connexion manuelle**.
+
+### Régler les envois
+- **Dossier** : où vous voulez, par exemple `Sauvegarde BD\Ma badgeuse\Auto` (les `\` comme les `/` sont acceptés ; le dossier est créé s'il n'existe pas).
+- **Fréquence** : chaque jour ou chaque semaine ; **Jour** (pour chaque semaine) et **Heure d'envoi** (02h00 par défaut).
+- **Copies gardées** : au-delà, les plus anciennes sont supprimées (30 par défaut). Vos autres fichiers du dossier ne sont jamais touchés.
+- Touchez **Enregistrer les réglages**, puis **Envoyer maintenant** pour vérifier, et cochez **Envoi automatique**.
+
+### Lire l'état
+- La pastille indique : **Automatique** (tout va bien), **Aucun envoi encore**, **Envoi en cours…**, **Échec du dernier envoi** (le message d'erreur s'affiche dessous) ou **Connecté, en pause**.
+- La carte affiche le dossier, la date du **prochain envoi** et celle du dernier envoi réussi.
+- L'envoi part dans les 5 minutes après l'heure choisie ; si le serveur était éteint, il est fait dès son redémarrage ; en cas d'échec, il est retenté toutes les heures.
+
+### Restaurer depuis Nextcloud
+Téléchargez le fichier `ma-badgeuse_….sqlite` voulu depuis Nextcloud, puis *Administration → Sauvegardes → Restaurer depuis un fichier*. Toutes les données sont remplacées par celles du fichier (une sauvegarde de sécurité est faite avant).
+
+> Les fichiers envoyés contiennent les données de tous les comptes : rangez-les dans un dossier Nextcloud **non partagé**.

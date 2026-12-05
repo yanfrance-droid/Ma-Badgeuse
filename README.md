@@ -37,6 +37,7 @@ Guides en PDF : [guide utilisateur](docs/GUIDE_UTILISATEUR.pdf) • [guide d'ins
 - 🖨️ **Relevés imprimables** (mois et année) avec cadres de visa, **export CSV** (Excel), **transmission** par WhatsApp, e-mail, SMS ou copie.
 - 👥 **Plusieurs comptes** sur un même serveur, données séparées ; effacement de ses propres données avec sauvegarde de sécurité préalable.
 - 🛠️ **Administration** (comptes administrateurs) : sauvegardes, restauration vérifiée, optimisation, gestion des comptes et des mots de passe temporaires.
+- ☁️ **Sauvegarde externe sur Nextcloud** (optionnelle) : envoi automatique chaque jour ou chaque semaine, à l'heure et au jour choisis, dans le dossier de votre choix, avec rotation des anciennes copies. Connexion **compatible double authentification** (mot de passe d'application Nextcloud, jamais votre mot de passe principal).
 
 ## 🔐 Sécurité
 
@@ -47,6 +48,7 @@ Guides en PDF : [guide utilisateur](docs/GUIDE_UTILISATEUR.pdf) • [guide d'ins
   ```bash
   docker exec -it ma-badgeuse node backend/dist/scripts/resetPassword.js <identifiant> [--admin]
   ```
+- **Nextcloud** : le mot de passe d'application est stocké chiffré (AES-256-GCM, clé dans `data/secret.key`, hors de la base et des sauvegardes), jamais renvoyé au navigateur, révoqué à la déconnexion.
 - **En-têtes de sécurité** (CSP, anti-cadre, nosniff), vérification de l'origine des requêtes d'écriture, conteneur sans privilèges (utilisateur `node`, système de fichiers en lecture seule).
 - **HTTPS recommandé** dès que l'application sort du réseau local : voir le [guide d'installation](docs/GUIDE_INSTALLATION_ET_GESTION_DOCKER.md#accès-en-https).
 
@@ -68,11 +70,16 @@ Guides en PDF : [guide utilisateur](docs/GUIDE_UTILISATEUR.pdf) • [guide d'ins
 ┌──────────────────────▼───────────────────────┐
 │ Volumes : ./data (base) • ./backups          │
 └──────────────────────────────────────────────┘
+                       │ WebDAV HTTPS (optionnel)
+┌──────────────────────▼───────────────────────┐
+│ Nextcloud : copies de la base                │
+└──────────────────────────────────────────────┘
 ```
 
 - **Frontend** : React 18, TypeScript strict, Vite 6, Tailwind CSS 3.
 - **Backend** : Node.js ≥ 20.17 (image Docker : Node 24), Express 4, sqlite3 6, multer 2. Une seule connexion SQLite, opérations sérialisées, transactions pour toute écriture multiple.
 - **Sauvegardes** : `VACUUM INTO` à chaud, une par jour (14 gardées), sauvegardes de sécurité (20 gardées) avant restauration ou effacement, fichiers vérifiés (`integrity_check`) avant restauration.
+- **Sauvegarde Nextcloud** : copie envoyée par WebDAV (Login Flow v2 pour la connexion), vérification toutes les 5 minutes pour respecter l'heure choisie, créneau manqué rattrapé, nouvel essai horaire en cas d'échec. Détails : [guide d'installation](docs/GUIDE_INSTALLATION_ET_GESTION_DOCKER.md#sauvegarde-externe-sur-nextcloud-compatible-double-authentification).
 
 ---
 

@@ -4,6 +4,7 @@ import sqlite3 from 'sqlite3';
 import { db, getDatabasePath, initDatabase, withDatabaseClosed } from '../database';
 import { HttpError } from '../http';
 import { purgeExpiredSessions } from './authService';
+import { runScheduledNextcloudUpload } from './nextcloudService';
 
 const BACKUP_DIR = process.env.BACKUP_DIR || path.resolve(__dirname, '../../backups');
 /** Fichiers temporaires (envois, exports) : dans le dossier de sauvegarde, donc dans le volume Docker. */
@@ -297,6 +298,12 @@ export function startAutoBackupSchedule(): void {
       await purgeExpiredSessions();
     } catch (err) {
       console.error('[Backup] Échec de la sauvegarde automatique :', err);
+    }
+    // Envoi vers Nextcloud (si activé) : indépendant de la sauvegarde locale, retenté chaque heure en cas d'échec.
+    try {
+      await runScheduledNextcloudUpload();
+    } catch (err: any) {
+      console.error("[Nextcloud] Échec de l'envoi automatique :", err?.message ?? err);
     }
   };
   firstCheckTimer = setTimeout(runCheck, 5000);

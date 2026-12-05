@@ -20,6 +20,7 @@ import {
   uploadRestoreBackup
 } from '../api';
 import { notify } from './Toaster';
+import { NextcloudBackupCard } from './NextcloudBackupCard';
 
 interface Props {
   currentUser: User;
@@ -207,6 +208,9 @@ export const AdminPanel: React.FC<Props> = ({ currentUser }) => {
           </button>
         </form>
       </div>
+
+      {/* 2 bis. SAUVEGARDE EXTERNE NEXTCLOUD */}
+      <NextcloudBackupCard />
 
       {/* 3. COMPTES */}
       <div className={CARD}>

@@ -163,6 +163,24 @@ Ma Badgeuse est spécialement ergonomisée pour être utilisée **comme une appl
   docker compose up -d
   ```
 
+### Sauvegarde externe sur Nextcloud (compatible double authentification)
+Une copie de la base peut être envoyée automatiquement dans un dossier de votre Nextcloud, chaque jour ou chaque semaine. Réglages : *Plus ➔ Administration ➔ Sauvegarde sur Nextcloud* (une aide détaillée est intégrée à l'écran).
+
+1. Saisissez l'adresse de votre Nextcloud (ex. `https://cloud.maison.fr`).
+2. Cliquez sur **« Se connecter avec Nextcloud »** : un onglet Nextcloud s'ouvre. Connectez-vous normalement (mot de passe **puis code 2FA**) et cliquez sur *« Autoriser l'accès »*. Ma Badgeuse détecte la connexion toute seule.
+3. Cliquez sur **« Envoyer maintenant »** pour vérifier, puis cochez **« Envoi automatique »**. Choisissez le dossier, la fréquence et le nombre de copies gardées (30 par défaut).
+
+**Pourquoi c'est compatible 2FA :** Nextcloud fournit à Ma Badgeuse un *mot de passe d'application* (Login Flow v2) qui lui est réservé. Votre mot de passe principal n'est jamais transmis. Ce mot de passe d'application est stocké **chiffré** (AES-256-GCM) ; la clé est dans `data/secret.key`, hors de la base, donc absente des fichiers de sauvegarde. Il peut être révoqué à tout moment dans Nextcloud (*Paramètres personnels ➔ Sécurité ➔ Appareils et sessions*). Le bouton « Déconnecter Nextcloud » le révoque aussi.
+
+**Connexion manuelle** (si le serveur Ma Badgeuse ne peut pas joindre la page de connexion) : dans Nextcloud, *Paramètres personnels ➔ Sécurité*, créez un mot de passe d'application nommé « Ma Badgeuse », puis copiez le nom d'utilisateur et le mot de passe dans la section « Connexion manuelle ».
+
+**À savoir :**
+- C'est le **serveur** Ma Badgeuse qui contacte Nextcloud : il doit pouvoir le joindre (DNS, pare-feu). Préférez une adresse en `https://`.
+- Certificat auto-signé : montez le certificat de votre autorité dans le conteneur et ajoutez `NODE_EXTRA_CA_CERTS=/chemin/ca.pem` dans `docker-compose.yml`.
+- En cas d'échec (Nextcloud éteint, réseau coupé), l'envoi est retenté toutes les heures ; la dernière erreur s'affiche dans l'administration.
+- Les fichiers envoyés (`ma-badgeuse_AAAAMMJJ-HHMMSSmmm.sqlite`) contiennent les données de **tous les comptes** : utilisez un dossier non partagé. Pour restaurer, téléchargez le fichier depuis Nextcloud puis utilisez *Restaurer depuis un fichier*.
+- Après la restauration d'une base venant d'un **autre serveur** (ou si `data/secret.key` est perdu), le mot de passe d'application ne peut plus être relu : il suffit de se reconnecter. Sauvegardez `data/secret.key` avec le reste du dossier `data/`.
+
 ---
 
 ## 9. FAQ, Dépannage & Commandes Utiles

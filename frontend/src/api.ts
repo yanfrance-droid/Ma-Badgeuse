@@ -6,6 +6,7 @@ import {
   CockpitSummary,
   DailyEntry,
   DatabaseStatus,
+  NextcloudConfig,
   PeriodItem,
   RegularizationItem,
   SetupStatus,
@@ -194,3 +195,23 @@ export function uploadRestoreBackup(file: File) {
 
 export const triggerResetMyData = (confirmation: string) =>
   request<{ message: string; safetyBackup: string }>('/backup/reset-my-data', { method: 'POST', body: { confirmation } });
+
+// ================= SAUVEGARDE NEXTCLOUD (administrateurs) =================
+
+export const apiGetNextcloud = () => data<NextcloudConfig>('/admin/nextcloud');
+export const apiSaveNextcloud = (body: {
+  url?: string;
+  login_name?: string;
+  app_password?: string;
+  folder?: string;
+  enabled?: boolean;
+  frequency?: 'daily' | 'weekly';
+  keep?: number;
+}) => data<NextcloudConfig>('/admin/nextcloud', { method: 'PUT', body });
+export const apiStartNextcloudLogin = (url: string) =>
+  data<{ flow_id: string; login_url: string }>('/admin/nextcloud/login-flow/start', { method: 'POST', body: { url } });
+export const apiPollNextcloudLogin = (flowId: string) =>
+  data<{ status: 'pending' | 'done'; login_name?: string }>('/admin/nextcloud/login-flow/poll', { method: 'POST', body: { flow_id: flowId } });
+export const apiTestNextcloud = async () => (await request<{ message: string }>('/admin/nextcloud/test', { method: 'POST' })).message;
+export const apiUploadNextcloud = async () => (await request<{ message: string }>('/admin/nextcloud/upload', { method: 'POST' })).message;
+export const apiDisconnectNextcloud = async () => (await request<{ message: string }>('/admin/nextcloud', { method: 'DELETE' })).message;

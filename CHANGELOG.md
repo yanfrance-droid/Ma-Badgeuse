@@ -5,6 +5,13 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [Non publié]
+
+### Ajouté
+- **Sauvegarde externe sur Nextcloud** (*Administration ➔ Sauvegarde sur Nextcloud*) : envoi quotidien ou hebdomadaire par WebDAV, dossier et nombre de copies gardées réglables, envoi manuel, test de connexion, nouvel essai automatique toutes les heures en cas d'échec.
+- Connexion **compatible double authentification** par le Login Flow v2 de Nextcloud (mot de passe d'application, jamais le mot de passe principal), ou saisie manuelle d'un mot de passe d'application. Il est chiffré (AES-256-GCM, clé dans `data/secret.key`, hors de la base) et révoqué à la déconnexion.
+- Aide pas à pas intégrée à l'écran d'administration.
+
 ## [0.3.0] - 2026-11-23
 
 Version issue de l'audit complet du code (voir `audit.md`). **Mise à jour à lire avant de déployer** : voir `MISE_A_JOUR_GIT.md`, section « Après le déploiement ».

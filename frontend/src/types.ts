@@ -187,3 +187,20 @@ export interface BackupItem {
   isAuto: boolean;
   isSafety: boolean;
 }
+
+export interface NextcloudConfig {
+  enabled: boolean;
+  url: string;
+  login_name: string;
+  user_id: string;
+  has_password: boolean;
+  password_unreadable: boolean;
+  folder: string;
+  frequency: 'daily' | 'weekly';
+  keep: number;
+  last_success_at: string | null;
+  last_attempt_at: string | null;
+  last_error: string | null;
+  last_file: string | null;
+  uploading: boolean;
+}

@@ -13,29 +13,56 @@ export function timeToMinutes(timeStr: string): number {
 }
 
 /**
- * Calcule la durée travaillée en heures (décimales) avec gestion propre du passage de minuit
+ * Précision des heures stockées et calculées : 4 décimales (≈ 0,4 seconde).
+ * Avec 2 décimales, 1 h 20 devenait 1,33 h (1 h 19,8) et l'erreur s'additionnait
+ * au fil des jours (20 jours de 3 h 20 affichaient 66 h 36 au lieu de 66 h 40).
+ * Les totaux affichés restent arrondis à 2 décimales, une seule fois, à la fin.
+ */
+export function roundHours(hours: number): number {
+  return Math.round(hours * 10000) / 10000;
+}
+
+/** Durée d'un créneau en minutes, avec passage de minuit (22:00 → 02:00 = 4 h). */
+export function slotMinutes(startTime: string, endTime: string): number {
+  const startMin = timeToMinutes(startTime);
+  const endMin = timeToMinutes(endTime);
+  return endMin >= startMin ? endMin - startMin : 24 * 60 - startMin + endMin;
+}
+
+/** Créneau en minutes sur deux jours : [début, fin], la fin pouvant dépasser minuit. */
+function slotRange(startTime: string, endTime: string): [number, number] {
+  const start = timeToMinutes(startTime);
+  return [start, start + slotMinutes(startTime, endTime)];
+}
+
+/** Vrai si les deux créneaux se chevauchent (un simple contact, 11:00 puis 11:00, est permis). */
+export function slotsOverlap(start1: string, end1: string, start2: string, end2: string): boolean {
+  const [a1, b1] = slotRange(start1, end1);
+  const [a2, b2] = slotRange(start2, end2);
+  // Le second créneau est comparé tel quel et décalé d'un jour (cas d'un premier créneau de nuit).
+  for (const shift of [0, 24 * 60, -24 * 60]) {
+    if (Math.max(a1, a2 + shift) < Math.min(b1, b2 + shift)) return true;
+  }
+  return false;
+}
+
+/**
+ * Calcule la durée travaillée en heures (décimales) : premier créneau, plus le
+ * second s'il est renseigné, moins la pause. Gère le passage de minuit.
+ * Exemple : 08:00-11:00 et 14:00-16:00, sans pause → 5 h.
  */
 export function computeActualHours(
   startTime: string | null,
   endTime: string | null,
-  breakMinutes: number = 0
+  breakMinutes: number = 0,
+  startTime2: string | null = null,
+  endTime2: string | null = null
 ): number {
   if (!startTime || !endTime) return 0;
-
-  const startMin = timeToMinutes(startTime);
-  const endMin = timeToMinutes(endTime);
-
-  let durationMin = 0;
-  if (endMin >= startMin) {
-    durationMin = endMin - startMin;
-  } else {
-    // Cas de nuit ou franchissement de minuit
-    durationMin = 24 * 60 - startMin + endMin;
-  }
-
-  const effectiveMin = Math.max(0, durationMin - (breakMinutes || 0));
-  // Arrondi à 2 décimales
-  return Math.round((effectiveMin / 60) * 100) / 100;
+  let totalMin = slotMinutes(startTime, endTime);
+  if (startTime2 && endTime2) totalMin += slotMinutes(startTime2, endTime2);
+  const effectiveMin = Math.max(0, totalMin - (breakMinutes || 0));
+  return roundHours(effectiveMin / 60);
 }
 
 /**
@@ -62,19 +89,19 @@ export function computeDailyDelta(
     // les heures éventuellement faites comptent entièrement en plus.
     case 'NEUTRAL':
     case 'VARIABLE': {
-      const delta = actual > 0 ? Math.round(actual * 100) / 100 : 0;
+      const delta = actual > 0 ? roundHours(actual) : 0;
       return { delta, positive: delta, negative: 0 };
     }
     // Absence avec maintien (congé payé, maladie, férié...) : les heures prévues
     // sont réputées faites, aucune dette ne peut apparaître.
     case 'MAINTAINED': {
-      const delta = Math.round((Math.max(actual, expected) - expected) * 100) / 100;
+      const delta = roundHours(Math.max(actual, expected) - expected);
       return { delta, positive: delta > 0 ? delta : 0, negative: 0 };
     }
     // DEDUCTED (absence à rattraper), CUSTOM et journée travaillée sans statut :
     // écart réel entre heures faites et heures prévues.
     default: {
-      const delta = Math.round((actual - expected) * 100) / 100;
+      const delta = roundHours(actual - expected);
       return { delta, positive: delta > 0 ? delta : 0, negative: delta < 0 ? -delta : 0 };
     }
   }
@@ -192,8 +219,9 @@ export async function getGlobalCockpitSummary(userId: number, targetYearMonth?: 
   // Soldes bruts cumulés après régularisations manuelles (ajouts ou déductions).
   // Une régularisation ne peut plus dépasser le solde (contrôle à l'enregistrement) ;
   // le plancher à 0 ne sert qu'aux données saisies avant ce contrôle.
-  const grossPositive = Math.max(0, Math.round((sumPositiveAllTime + netRegPositive) * 100) / 100);
-  const grossNegative = Math.max(0, Math.round((sumNegativeAllTime + netRegNegative) * 100) / 100);
+  // Valeurs exactes (4 décimales) : la compensation se fait avant l'arrondi d'affichage.
+  const grossPositive = Math.max(0, roundHours(sumPositiveAllTime + netRegPositive));
+  const grossNegative = Math.max(0, roundHours(sumNegativeAllTime + netRegNegative));
 
   // Compensation : les heures en plus effacent d'abord les heures dues.
   // Exemple : 4 h dues et 6 h en plus → 0 h due et +2 h à récupérer.
@@ -201,27 +229,29 @@ export async function getGlobalCockpitSummary(userId: number, targetYearMonth?: 
   let totalNegativeBalance = 0;
 
   if (grossPositive >= grossNegative) {
-    totalPositiveBalance = Math.round((grossPositive - grossNegative) * 100) / 100;
+    totalPositiveBalance = roundHours(grossPositive - grossNegative);
     totalNegativeBalance = 0;
   } else {
     totalPositiveBalance = 0;
-    totalNegativeBalance = Math.round((grossNegative - grossPositive) * 100) / 100;
+    totalNegativeBalance = roundHours(grossNegative - grossPositive);
   }
 
   const monthSummary: MonthSummary = {
     year_month: currentYm,
-    target_hours: Math.round(monthlyTargetHours * 100) / 100,
-    expected_hours: Math.round(monthExpected * 100) / 100,
-    actual_hours: Math.round(monthActual * 100) / 100,
+    target_hours: roundHours(monthlyTargetHours),
+    expected_hours: roundHours(monthExpected),
+    actual_hours: roundHours(monthActual),
     // Solde selon les règles du jour (une absence neutre ne compte pas), et non « fait − prévu ».
-    delta_hours: Math.round((monthPositiveDelta - monthNegativeDelta) * 100) / 100,
-    positive_delta: Math.round(monthPositiveDelta * 100) / 100,
-    negative_delta: Math.round(monthNegativeDelta * 100) / 100,
+    delta_hours: roundHours(monthPositiveDelta - monthNegativeDelta),
+    positive_delta: roundHours(monthPositiveDelta),
+    negative_delta: roundHours(monthNegativeDelta),
     is_validated: Boolean(targetRow?.is_validated),
     validated_at: targetRow?.validated_at || null
   };
 
   return {
+    // Soldes à 4 décimales : un solde de 1 h 20 vaut 1,3333 h, et une déduction
+    // saisie « 1h20 » le solde exactement (au lieu d'être refusée face à 1,33).
     total_positive_balance: totalPositiveBalance,
     total_negative_balance: totalNegativeBalance,
     gross_positive_hours: grossPositive,
@@ -354,11 +384,11 @@ export async function getAnnualCockpitSummary(userId: number, startYear: number)
       }
     }
 
-    const mDelta = Math.round((mPos - mNeg) * 100) / 100;
-    const roundedActual = Math.round(mActual * 100) / 100;
-    const roundedExpected = Math.round(mExpected * 100) / 100;
-    const roundedPos = Math.round(mPos * 100) / 100;
-    const roundedNeg = Math.round(mNeg * 100) / 100;
+    const mDelta = roundHours(mPos - mNeg);
+    const roundedActual = roundHours(mActual);
+    const roundedExpected = roundHours(mExpected);
+    const roundedPos = roundHours(mPos);
+    const roundedNeg = roundHours(mNeg);
 
     monthItems.push({
       year_month: ym,
@@ -374,24 +404,26 @@ export async function getAnnualCockpitSummary(userId: number, startYear: number)
       is_validated: isValidated
     });
 
-    totalWorkedHours += roundedActual;
-    totalExpectedHours += roundedExpected;
+    // Totaux cumulés sur les valeurs exactes : arrondir chaque mois puis additionner
+    // pouvait décaler le total de plusieurs minutes sur l'année.
+    totalWorkedHours += mActual;
+    totalExpectedHours += mExpected;
     totalTargetHours += targetH;
     totalWorkedDays += mWorkedDays;
     totalAbsenceDays += mAbsenceDays;
-    totalPositiveDelta += roundedPos;
-    totalNegativeDelta += roundedNeg;
+    totalPositiveDelta += mPos;
+    totalNegativeDelta += mNeg;
   }
 
-  totalWorkedHours = Math.round(totalWorkedHours * 100) / 100;
-  totalExpectedHours = Math.round(totalExpectedHours * 100) / 100;
-  totalTargetHours = Math.round(totalTargetHours * 100) / 100;
-  totalPositiveDelta = Math.round(totalPositiveDelta * 100) / 100;
-  totalNegativeDelta = Math.round(totalNegativeDelta * 100) / 100;
+  totalWorkedHours = roundHours(totalWorkedHours);
+  totalExpectedHours = roundHours(totalExpectedHours);
+  totalTargetHours = roundHours(totalTargetHours);
+  totalPositiveDelta = roundHours(totalPositiveDelta);
+  totalNegativeDelta = roundHours(totalNegativeDelta);
 
   // Décompte par rapport au quota d'heures annuel
-  const remainingContractHours = Math.max(0, Math.round((annualContractHours - totalWorkedHours) * 100) / 100);
-  const overtimeContractHours = Math.max(0, Math.round((totalWorkedHours - annualContractHours) * 100) / 100);
+  const remainingContractHours = Math.max(0, roundHours(annualContractHours - totalWorkedHours));
+  const overtimeContractHours = Math.max(0, roundHours(totalWorkedHours - annualContractHours));
   const progressPercent = annualContractHours > 0
     ? Math.min(100, Math.round((totalWorkedHours / annualContractHours) * 1000) / 10)
     : 100;

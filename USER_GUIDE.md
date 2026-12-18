@@ -1,5 +1,5 @@
 # Guide utilisateur (USER_GUIDE.md)
-**Application :** Ma Badgeuse (version 0.4.0)  
+**Application :** Ma Badgeuse (version 0.4.1)  
 **Pour qui ?** Personnel de cantine scolaire, d'entretien des locaux et de garderie.  
 **Sur quoi ?** Téléphone (Android, iPhone) : l'application est conçue pour être utilisée au doigt.
 
@@ -56,8 +56,9 @@ Une fois installée (ou après **Ne plus proposer**), la fenêtre ne revient plu
 
 1. Vos **horaires habituels** sont pré-remplis (par défaut 10:45 - 14:45, 4 h, sans pause).
 2. Si votre journée a été différente, changez l'heure d'arrivée, de départ ou la pause : l'écart s'affiche aussitôt (ex. départ à 15:15 → **+0 h 30**).
-3. Touchez **Enregistrer ma journée**.
-4. Les jours de semaine, un bandeau **« Aujourd'hui non pointé »** permet d'enregistrer vos horaires habituels en un geste (**Oui, valider ma journée en 1 clic**).
+3. **Deux pointages dans la journée ?** (ex. 08:00 - 11:00 puis 14:00 - 16:00) Touchez **+ Ajouter un 2e créneau** et indiquez la seconde arrivée et le second départ : les deux sont additionnés (ici 3 h + 2 h = **5 h**). Laissé vide, le 2e créneau ne compte pour rien ; **Retirer** l'enlève.
+4. Touchez **Enregistrer ma journée**.
+5. Les jours de semaine, un bandeau **« Aujourd'hui non pointé »** permet d'enregistrer vos horaires habituels en un geste (**Oui, valider ma journée en 1 clic**).
 
 <p class="shots" align="center">
   <img src="docs/screenshots/02_pointage_quotidien.png" width="240" alt="Formulaire de pointage du jour" />
@@ -95,6 +96,7 @@ Une fois installée (ou après **Ne plus proposer**), la fenêtre ne revient plu
 
 - Vos heures en plus **effacent d'abord** vos heures à rattraper. Ex. : 4 h à rattraper puis 6 h en plus → **Je dois 0 h**, **On me doit +2 h**.
 - **Rajouter** : pour reporter un ancien solde.
+- Les durées se tapent **en heures et minutes** : `1h20`, `1:20`, `45min`, `2` ou `1,5`. La durée comprise s'affiche sous le champ (« = 1 h 20 ») pour vérifier avant de valider.
 - **C'est réglé / C'est rattrapé** : quand l'employeur a payé ou que vous avez récupéré des heures (pas plus que le solde affiché, pas à une date future).
 - Les compteurs ne sont jamais remis à zéro à la fin du mois.
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatDuration, formatPlanningHours } from '../../utils/format';
+import { formatDuration, formatPlanningHours, roundHours } from '../../utils/format';
 import { ChevronLeft, ChevronRight, Lock, RotateCcw, Unlock } from 'lucide-react';
 import type { WorkspaceModel } from '../../hooks/useWorkspace';
 
@@ -183,7 +183,7 @@ export const MonthOverview: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
                 disabled={isMonthValidated || savingTarget}
                 aria-label="Diminuer l'objectif de 5 heures"
                 onClick={() => {
-                  const val = Math.max(0, Math.round((monthlyTargetInput - 5) * 100) / 100);
+                  const val = Math.max(0, roundHours(monthlyTargetInput - 5));
                   handleSaveMonthlyTarget(val);
                 }}
                 className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-2 border-slate-300 dark:border-slate-700 font-black text-slate-800 dark:text-slate-200 text-base flex items-center justify-center active:scale-95 shadow-xs"
@@ -215,7 +215,7 @@ export const MonthOverview: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
                 disabled={isMonthValidated || savingTarget}
                 aria-label="Augmenter l'objectif de 5 heures"
                 onClick={() => {
-                  const val = Math.round((monthlyTargetInput + 5) * 100) / 100;
+                  const val = roundHours(monthlyTargetInput + 5);
                   handleSaveMonthlyTarget(val);
                 }}
                 className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border-2 border-slate-300 dark:border-slate-700 font-black text-slate-800 dark:text-slate-200 text-base flex items-center justify-center active:scale-95 shadow-xs"

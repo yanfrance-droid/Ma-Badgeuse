@@ -35,7 +35,8 @@ import {
   validateMonth
 } from '../api';
 import { notify } from '../components/Toaster';
-import { formatDuration, formatPlanningHours, parsePlanningHours } from '../utils/format';
+import { formatDuration, formatPlanningHours, HALF_MINUTE, parsePlanningHours, roundHours } from '../utils/format';
+import { computeWorkedHours, slotsOverlap } from '../utils/slots';
 import { formatDateFrench, formatMonthLabel, getCurrentSchoolYearStart, getLocalDateStr, getLocalMonthStr } from '../utils/dates';
 import {
   DEFAULT_REASON,
@@ -125,6 +126,9 @@ export function useWorkspace(currentUser: User, theme: ThemeControls) {
   const [expectedHours, setExpectedHours] = useState<number>(DEFAULT_SCHEDULE.expectedHours);
   const [startTime, setStartTime] = useState<string>(DEFAULT_SCHEDULE.startTime);
   const [endTime, setEndTime] = useState<string>(DEFAULT_SCHEDULE.endTime);
+  // Second créneau facultatif (ex. 14:00-16:00 après 08:00-11:00) : vide par défaut.
+  const [startTime2, setStartTime2] = useState<string>('');
+  const [endTime2, setEndTime2] = useState<string>('');
   const [breakMinutes, setBreakMinutes] = useState<number>(DEFAULT_SCHEDULE.breakMinutes);
   const [absenceReasonId, setAbsenceReasonId] = useState<string>(DEFAULT_REASON.id);
   const [absenceImpact, setAbsenceImpact] = useState<AbsenceImpact>(DEFAULT_REASON.defaultImpact);
@@ -335,6 +339,8 @@ export function useWorkspace(currentUser: User, theme: ThemeControls) {
       setExpectedHours(habitualSchedule.expectedHours);
       setStartTime(habitualSchedule.startTime);
       setEndTime(habitualSchedule.endTime);
+      setStartTime2('');
+      setEndTime2('');
       setBreakMinutes(habitualSchedule.breakMinutes);
       setAbsenceReasonId(DEFAULT_REASON.id);
       setAbsenceImpact(DEFAULT_REASON.defaultImpact);
@@ -349,12 +355,16 @@ export function useWorkspace(currentUser: User, theme: ThemeControls) {
       setAbsenceReasonId(reason.id);
       setAbsenceImpact(impact);
       setAbsenceHours(impact === 'COUNTED_AS_WORKED' ? entry.actual_hours : entry.expected_hours || habitualSchedule.expectedHours);
+      setStartTime2('');
+      setEndTime2('');
       setNotes(noteWithoutReason(entry.notes, reason));
     } else {
       setDayType('WORKED');
       setExpectedHours(entry.expected_hours);
       setStartTime(entry.start_time || habitualSchedule.startTime);
       setEndTime(entry.end_time || habitualSchedule.endTime);
+      setStartTime2(entry.start_time_2 || '');
+      setEndTime2(entry.end_time_2 || '');
       setBreakMinutes(entry.break_minutes);
       setNotes(entry.notes || '');
     }
@@ -420,20 +430,18 @@ export function useWorkspace(currentUser: User, theme: ThemeControls) {
     populateFormFromEntry(existingEntry);
   };
 
+  // Second créneau : compté seulement s'il est entièrement rempli.
+  const hasSecondSlot = Boolean(startTime2 && endTime2);
+
   // Heures faites calculées à partir des horaires (même règle que le serveur).
-  let calculatedActual = 0;
-  if (dayType === 'WORKED' && startTime && endTime) {
-    const [sh, sm] = startTime.split(':').map(Number);
-    const [eh, em] = endTime.split(':').map(Number);
-    const sMin = sh * 60 + sm;
-    const eMin = eh * 60 + em;
-    const durMin = Math.max(0, (eMin >= sMin ? eMin - sMin : 24 * 60 - sMin + eMin) - breakMinutes);
-    calculatedActual = Math.round((durMin / 60) * 100) / 100;
-  }
+  const calculatedActual =
+    dayType === 'WORKED' && startTime && endTime
+      ? computeWorkedHours(startTime, endTime, breakMinutes, hasSecondSlot ? startTime2 : null, hasSecondSlot ? endTime2 : null)
+      : 0;
 
   const dayDelta =
     dayType === 'WORKED'
-      ? Math.round((calculatedActual - expectedHours) * 100) / 100
+      ? roundHours(calculatedActual - expectedHours)
       : absenceImpact === 'TO_RECOVER'
       ? -Math.abs(absenceHours)
       : 0;
@@ -446,10 +454,25 @@ export function useWorkspace(currentUser: User, theme: ThemeControls) {
         notify("Indiquez l'heure d'arrivée et l'heure de départ.", 'error');
         return;
       }
+      if (Boolean(startTime2) !== Boolean(endTime2)) {
+        notify("2e créneau incomplet : indiquez l'arrivée et le départ, ou retirez-le.", 'error');
+        return;
+      }
+      if (hasSecondSlot) {
+        if (startTime2 === endTime2) {
+          notify("Le 2e créneau a la même heure d'arrivée et de départ : corrigez-le ou retirez-le.", 'error');
+          return;
+        }
+        if (slotsOverlap(startTime, endTime, startTime2, endTime2)) {
+          notify(`Les deux créneaux se chevauchent (${startTime}-${endTime} et ${startTime2}-${endTime2}) : les heures seraient comptées deux fois.`, 'error');
+          return;
+        }
+      }
+      const slotsLabel = hasSecondSlot ? `${startTime} à ${endTime} et ${startTime2} à ${endTime2}` : `${startTime} à ${endTime}`;
       if (
         calculatedActual >= 12 &&
         !window.confirm(
-          `Durée calculée : ${formatDuration(calculatedActual)} (${startTime} à ${endTime}).\n\nConfirmez-vous cette durée, ou avez-vous inversé l'arrivée et le départ ?`
+          `Durée calculée : ${formatDuration(calculatedActual)} (${slotsLabel}).\n\nConfirmez-vous cette durée, ou avez-vous inversé l'arrivée et le départ ?`
         )
       ) {
         return;
@@ -459,6 +482,8 @@ export function useWorkspace(currentUser: User, theme: ThemeControls) {
         expected_hours: expectedHours,
         start_time: startTime,
         end_time: endTime,
+        start_time_2: hasSecondSlot ? startTime2 : null,
+        end_time_2: hasSecondSlot ? endTime2 : null,
         break_minutes: breakMinutes,
         status_id: null,
         notes: notes.trim() || null
@@ -480,6 +505,8 @@ export function useWorkspace(currentUser: User, theme: ThemeControls) {
         expected_hours: absenceImpact === 'NEUTRAL' ? 0 : hours,
         start_time: null,
         end_time: null,
+        start_time_2: null,
+        end_time_2: null,
         break_minutes: 0,
         manual_actual_hours: absenceImpact === 'COUNTED_AS_WORKED' ? hours : 0,
         status_id: status.id,
@@ -538,16 +565,22 @@ export function useWorkspace(currentUser: User, theme: ThemeControls) {
 
   const handleConfirmSettle = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amount = Number(settleModal.amountToSettle);
+    let amount = Number(settleModal.amountToSettle);
+    if (!Number.isFinite(amount)) {
+      notify("Durée non comprise : tapez par exemple 1h30, 1:30, 45min ou 2.", 'error');
+      return;
+    }
     if (!(amount > 0)) {
       notify("Indiquez un nombre d'heures supérieur à 0.", 'error');
       return;
     }
     if (settleModal.operation === 'SETTLE') {
-      if (amount > settleModal.totalDue + 0.001) {
+      // Le solde est affiché à la minute : déduire la valeur affichée est toujours accepté.
+      if (amount > settleModal.totalDue + HALF_MINUTE) {
         notify(`Impossible de déduire plus que le solde actuel (${formatDuration(settleModal.totalDue)}).`, 'error');
         return;
       }
+      amount = Math.min(amount, settleModal.totalDue);
       if (settleModal.date > todayStr) {
         notify('Un règlement ne peut pas être daté dans le futur.', 'error');
         return;
@@ -680,6 +713,10 @@ export function useWorkspace(currentUser: User, theme: ThemeControls) {
 
   const handleSaveHabitualSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!Number.isFinite(habitualForm.expectedHours)) {
+      notify('Heures attendues par jour non comprises : tapez par exemple 7h30, 7:30 ou 7,5.', 'error');
+      return;
+    }
     if (!(habitualForm.expectedHours > 0)) {
       notify('Les heures attendues par jour doivent être supérieures à 0.', 'error');
       return;
@@ -803,12 +840,13 @@ export function useWorkspace(currentUser: User, theme: ThemeControls) {
 
   // ===================== CHIFFRES DU MOIS =====================
 
-  const totalWorkedThisMonth = Math.round(entries.reduce((acc, cur) => acc + (cur.actual_hours || 0), 0) * 100) / 100;
-  const totalExpectedThisMonth = Math.round(entries.reduce((acc, cur) => acc + (cur.expected_hours || 0), 0) * 100) / 100;
+  const totalWorkedThisMonth = roundHours(entries.reduce((acc, cur) => acc + (cur.actual_hours || 0), 0));
+  const totalExpectedThisMonth = roundHours(entries.reduce((acc, cur) => acc + (cur.expected_hours || 0), 0));
   const targetThisMonth = summary?.current_month.target_hours ?? monthlyTargetInput;
   const monthProgressPercent = Math.min(100, Math.round((totalWorkedThisMonth / Math.max(1, targetThisMonth)) * 100));
-  const monthRemainingHours = Math.max(0, Math.round((targetThisMonth - totalWorkedThisMonth) * 100) / 100);
-  const monthOvertimeHours = totalWorkedThisMonth > targetThisMonth ? Math.round((totalWorkedThisMonth - targetThisMonth) * 100) / 100 : 0;
+  // Écart de moins d'une demi-minute : objectif considéré comme atteint pile.
+  const monthRemainingHours = targetThisMonth - totalWorkedThisMonth > HALF_MINUTE ? roundHours(targetThisMonth - totalWorkedThisMonth) : 0;
+  const monthOvertimeHours = totalWorkedThisMonth - targetThisMonth > HALF_MINUTE ? roundHours(totalWorkedThisMonth - targetThisMonth) : 0;
   const monthPositiveHours = summary?.current_month.positive_delta || 0;
   const monthNegativeHours = summary?.current_month.negative_delta || 0;
   const monthNetBalance = summary?.current_month.delta_hours || 0;
@@ -962,6 +1000,10 @@ export function useWorkspace(currentUser: User, theme: ThemeControls) {
     setStartTime,
     endTime,
     setEndTime,
+    startTime2,
+    setStartTime2,
+    endTime2,
+    setEndTime2,
     breakMinutes,
     setBreakMinutes,
     absenceReasonId,

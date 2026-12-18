@@ -1,6 +1,6 @@
 # Directives & Règles Strictes pour l'IA (agent.md)
 **Application :** Ma Badgeuse  
-**Version :** 0.4.0  
+**Version :** 0.4.1  
 **Environnement cible :** Auto-hébergement Docker sur Proxmox (Debian LXC / VM)  
 **Date :** 23 novembre 2026 (mise à jour le 5 décembre 2026 : sauvegarde Nextcloud)
 
@@ -42,7 +42,9 @@ L'application doit toujours distinguer clairement :
 
 ### 2.3. Saisie Ultra-Simple & Mobile-First
 - L'écran d'accueil est conçu pour un smartphone : gros pavés tactiles, lisibilité optimale en conditions de fatigue après le service de cantine ou d'entretien.
-- Saisie quotidienne en 3 champs : `Heures prévues (attendues)` + `Heure d'arrivée` + `Heure de départ` (avec pause déductible si applicable).
+- Saisie quotidienne en 3 champs : `Heures prévues (attendues)` + `Heure d'arrivée` + `Heure de départ` (avec pause déductible si applicable), plus un **2e créneau facultatif** (`start_time_2` / `end_time_2`, vide = ne compte pour rien, additionné au 1er quand il est rempli, chevauchement refusé).
+- Toute durée saisie au clavier accepte les minutes (`HoursInput` : « 1h20 », « 1:20 », « 45min »). Ne jamais revenir à un `<input type="number" step="0.25">` pour des heures.
+- Précision des heures : 4 décimales (`roundHours`, côté serveur et application) ; arrondir uniquement à l'affichage, jamais avant d'additionner.
 - Calcul temps réel de la durée et de l'écart.
 - Gestion propre du passage de minuit ($T_{\text{départ}} < T_{\text{arrivée}}$).
 

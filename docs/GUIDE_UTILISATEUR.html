@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Guide utilisateur — Ma Badgeuse 0.4.0</title>
+  <title>Guide utilisateur — Ma Badgeuse 0.4.1</title>
   <style>
     @page {
       size: A4;
@@ -251,7 +251,7 @@
   <div class="header-box">
     <div style="margin-bottom: 5px;">
       <span class="badge">GUIDE UTILISATEUR</span>
-      <span class="badge" style="background:#0ea5e9;">VERSION 0.4.0</span>
+      <span class="badge" style="background:#0ea5e9;">VERSION 0.4.1</span>
       <span class="badge" style="background:#10b981;">SMARTPHONE</span>
     </div>
     <h1>Guide utilisateur — Ma Badgeuse</h1>
@@ -259,7 +259,7 @@
     <div class="meta-bar">
       <span><strong>Pour qui :</strong> cantine scolaire, entretien des locaux, garderie</span>
       <span><strong>Sur quoi :</strong> téléphone Android ou iPhone</span>
-      <span><strong>Mise à jour :</strong> Version 0.4.0 (Décembre 2026 : sauvegarde Nextcloud)</span>
+      <span><strong>Mise à jour :</strong> Version 0.4.1 (Décembre 2026 : 2e créneau dans la journée, saisie des minutes)</span>
     </div>
   </div>
 
@@ -320,8 +320,9 @@
   <h2>3. Pointer sa journée</h2>
   <p><span class="step-number">1</span> Vos <strong>horaires habituels</strong> sont pré-remplis (par défaut 10:45 - 14:45, 4 h, sans pause).</p>
   <p><span class="step-number">2</span> Si votre journée a été différente, changez l'heure d'arrivée, de départ ou la pause : l'écart s'affiche aussitôt (ex. départ à 15:15 → <strong>+0 h 30</strong>).</p>
-  <p><span class="step-number">3</span> Touchez <strong>Enregistrer ma journée</strong>.</p>
-  <p><span class="step-number">4</span> Les jours de semaine, un bandeau <strong>« Aujourd'hui non pointé »</strong> permet d'enregistrer vos horaires habituels en un geste (<strong>Oui, valider ma journée en 1 clic</strong>).</p>
+  <p><span class="step-number">3</span> <strong>Deux pointages dans la journée ?</strong> (ex. 08:00 - 11:00 puis 14:00 - 16:00) Touchez <strong>+ Ajouter un 2e créneau</strong> : les deux sont additionnés (3 h + 2 h = <strong>5 h</strong>). Vide, il ne compte pour rien.</p>
+  <p><span class="step-number">4</span> Touchez <strong>Enregistrer ma journée</strong>.</p>
+  <p><span class="step-number">5</span> Les jours de semaine, un bandeau <strong>« Aujourd'hui non pointé »</strong> permet d'enregistrer vos horaires habituels en un geste (<strong>Oui, valider ma journée en 1 clic</strong>).</p>
   <div class="shots">
     <img src="screenshots/02_pointage_quotidien.png" alt="Formulaire de pointage du jour">
     <img src="screenshots/03_livre_de_preuves.png" alt="Livre de preuves du mois">
@@ -359,6 +360,7 @@
   <ul>
     <li>Vos heures en plus <strong>effacent d'abord</strong> vos heures à rattraper. Ex. : 4 h à rattraper puis 6 h en plus → <strong>Je dois 0 h</strong>, <strong>On me doit +2 h</strong>.</li>
     <li><strong>Rajouter :</strong> pour reporter un ancien solde.</li>
+    <li>Les durées se tapent <strong>en heures et minutes</strong> : <code>1h20</code>, <code>1:20</code>, <code>45min</code> ou <code>1,5</code> ; la durée comprise s'affiche sous le champ.</li>
     <li><strong>C'est réglé / C'est rattrapé :</strong> quand l'employeur a payé ou que vous avez récupéré des heures (pas plus que le solde affiché, pas à une date future).</li>
     <li>Les compteurs ne sont jamais remis à zéro à la fin du mois.</li>
   </ul>
@@ -437,7 +439,7 @@
   </div>
 
   <div style="margin-top: 25px; text-align: center; font-size: 8.5pt; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 10px;">
-    Ma Badgeuse 0.4.0 — Guide utilisateur — Dépôt : <code>https://github.com/yanfrance-droid/Ma-Badgeuse.git</code>
+    Ma Badgeuse 0.4.1 — Guide utilisateur — Dépôt : <code>https://github.com/yanfrance-droid/Ma-Badgeuse.git</code>
   </div>
 
 </body>

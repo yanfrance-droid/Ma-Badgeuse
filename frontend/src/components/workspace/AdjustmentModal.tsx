@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal } from '../Modal';
 import { formatHours } from '../../utils/format';
+import { HoursInput } from '../HoursInput';
 import type { WorkspaceModel } from '../../hooks/useWorkspace';
 
 /** Fenêtre de règlement ou d'ajout sur un compteur. */
@@ -75,24 +76,15 @@ export const AdjustmentModal: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
                     ? "Combien d'heures voulez-vous rajouter ?"
                     : "Combien d'heures voulez-vous déduire ?"}
                 </label>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="number"
-                    aria-label="Nombre d'heures"
-                    step="0.25"
-                    min="0.25"
-                    max={settleModal.operation === 'ADD' ? 999 : Math.abs(settleModal.totalDue) || undefined}
+                <div className="flex items-start space-x-2">
+                  <HoursInput
+                    ariaLabel="Nombre d'heures"
                     value={settleModal.amountToSettle}
-                    onChange={(e) =>
-                      setSettleModal({
-                        ...settleModal,
-                        amountToSettle: parseFloat(e.target.value) || 0
-                      })
-                    }
+                    onChange={(hours) => setSettleModal({ ...settleModal, amountToSettle: hours })}
                     className="w-full h-11 px-3 bg-white dark:bg-slate-800 rounded-xl border border-blue-400 dark:border-blue-500 font-black text-xl text-blue-950 dark:text-blue-100 text-center"
                     required
                   />
-                  <span className="font-bold text-slate-700 dark:text-slate-300 text-sm">heures</span>
+                  <span className="font-bold text-slate-700 dark:text-slate-300 text-sm pt-3">heures</span>
                 </div>
                 <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 italic">
                   {settleModal.operation === 'ADD'
@@ -100,6 +92,7 @@ export const AdjustmentModal: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
                         ? "Ces heures viendront alimenter votre crédit d'heures sup (ou compenser vos éventuelles heures dues)."
                         : "Ces heures viendront alimenter votre total d'heures à rattraper.")
                     : "Exemple : sur 4h, si vous tapez 2h, il en restera 2h sur votre compteur !"}
+                  {' '}Les minutes sont acceptées : 1h30, 1:30, 45min…
                 </p>
               </div>
 

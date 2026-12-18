@@ -1,8 +1,11 @@
-import React from 'react';
-import { formatDuration, formatHours, formatSignedDuration } from '../../utils/format';
+import React, { useEffect, useState } from 'react';
+import { formatDuration, formatHours, formatSignedDuration, roundHours } from '../../utils/format';
+import { slotMinutes } from '../../utils/slots';
 import { formatDateFrench } from '../../utils/dates';
 import { AlertCircle, Briefcase, Calendar, CheckCircle2, ChevronLeft, ChevronRight, Edit2, Settings, X } from 'lucide-react';
 import { ABSENCE_REASONS, absenceLabel } from '../../domain';
+import { entryTimesLabel } from '../../utils/entryTimes';
+import { HoursInput } from '../HoursInput';
 import type { WorkspaceModel } from '../../hooks/useWorkspace';
 
 /** Formulaire de pointage du jour (travail ou absence). */
@@ -18,6 +21,10 @@ export const DayFormSection: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
     setStartTime,
     endTime,
     setEndTime,
+    startTime2,
+    setStartTime2,
+    endTime2,
+    setEndTime2,
     breakMinutes,
     setBreakMinutes,
     absenceReasonId,
@@ -43,6 +50,17 @@ export const DayFormSection: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
     openSettings,
     openPeriodModal
   } = app;
+
+  // Le 2e créneau s'affiche s'il est rempli, ou quand on le demande ; fermé à chaque changement de jour.
+  const [secondSlotOpen, setSecondSlotOpen] = useState(false);
+  useEffect(() => setSecondSlotOpen(false), [selectedDate]);
+  const showSecondSlot = secondSlotOpen || startTime2 !== '' || endTime2 !== '';
+  const secondSlotComplete = Boolean(startTime2 && endTime2);
+  const removeSecondSlot = () => {
+    setStartTime2('');
+    setEndTime2('');
+    setSecondSlotOpen(false);
+  };
 
   return (
     <>
@@ -91,7 +109,7 @@ export const DayFormSection: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
                 <span className="text-[11px] text-slate-600 dark:text-slate-400 block">
                   {existingEntry.status_id
                     ? `Absence : ${absenceLabel(existingEntry)}`
-                    : `${formatDuration(existingEntry.actual_hours)} faites (${existingEntry.start_time} - ${existingEntry.end_time})`}
+                    : `${formatDuration(existingEntry.actual_hours)} faites (${entryTimesLabel(existingEntry)})`}
                 </span>
               </div>
             </div>
@@ -233,6 +251,9 @@ export const DayFormSection: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
                 <label className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase block">
                   Mes horaires réels (arrivée et départ) :
                 </label>
+                {showSecondSlot && (
+                  <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 block -mb-1">1er créneau</span>
+                )}
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
@@ -260,6 +281,57 @@ export const DayFormSection: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
                     />
                   </div>
                 </div>
+
+                {/* 2E CRÉNEAU FACULTATIF (ex. 08:00-11:00 puis 14:00-16:00) */}
+                {showSecondSlot ? (
+                  <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-dashed border-blue-300 dark:border-blue-800 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">2e créneau (facultatif)</span>
+                      <button
+                        type="button"
+                        onClick={removeSecondSlot}
+                        className="text-[11px] font-bold text-rose-700 dark:text-rose-400 hover:underline"
+                      >
+                        Retirer
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">Arrivée 2</span>
+                        <input
+                          type="time"
+                          aria-label="Heure d'arrivée du 2e créneau"
+                          value={startTime2}
+                          onChange={(e) => setStartTime2(e.target.value)}
+                          className="w-full h-11 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-300 dark:border-slate-700 font-black text-center text-base text-slate-900 dark:text-slate-100"
+                        />
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">Départ 2</span>
+                        <input
+                          type="time"
+                          aria-label="Heure de départ du 2e créneau"
+                          value={endTime2}
+                          onChange={(e) => setEndTime2(e.target.value)}
+                          className="w-full h-11 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-300 dark:border-slate-700 font-black text-center text-base text-slate-900 dark:text-slate-100"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                      {secondSlotComplete
+                        ? `1er créneau : ${formatDuration(slotMinutes(startTime, endTime) / 60)} + 2e créneau : ${formatDuration(slotMinutes(startTime2, endTime2) / 60)} (la pause est déduite du total).`
+                        : "Tant qu'il n'est pas rempli (arrivée et départ), ce créneau ne compte pour rien."}
+                    </p>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSecondSlotOpen(true)}
+                    className="w-full py-1.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 text-[11px] font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800 transition"
+                  >
+                    + Ajouter un 2e créneau (ex. reprise l'après-midi)
+                  </button>
+                )}
 
                 {/* 3. PAUSE REPAS JUSQU'À 1 HEURE ET MODIFIABLE SUR MESURE */}
                 <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
@@ -502,25 +574,24 @@ export const DayFormSection: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
                     <div className="flex items-center space-x-1.5">
                       <button
                         type="button"
-                        onClick={() => setAbsenceHours((h) => Math.max(0.5, Math.round((h - 0.5) * 10) / 10))}
+                        onClick={() => setAbsenceHours((h) => Math.max(0.5, roundHours((Number.isFinite(h) ? h : 0) - 0.5)))}
                         className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold"
                       >
                         -0.5
                       </button>
-                      <input
-                        type="number"
-                        aria-label="Nombre d'heures"
-                        step="0.25"
-                        min="0.25"
-                        max="24"
-                        value={absenceHours}
-                        onChange={(e) => setAbsenceHours(parseFloat(e.target.value) || 0)}
-                        className="w-16 h-8 text-center font-black text-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg"
-                      />
-                      <span className="text-xs font-bold text-slate-700 dark:text-slate-300">h</span>
+                      <div className="w-20">
+                        <HoursInput
+                          ariaLabel="Nombre d'heures"
+                          value={absenceHours}
+                          onChange={setAbsenceHours}
+                          placeholder="3h30"
+                          showHint={false}
+                          className="w-full h-8 text-center font-black text-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-lg"
+                        />
+                      </div>
                       <button
                         type="button"
-                        onClick={() => setAbsenceHours((h) => Math.round((h + 0.5) * 10) / 10)}
+                        onClick={() => setAbsenceHours((h) => Math.min(24, roundHours((Number.isFinite(h) ? h : 0) + 0.5)))}
                         className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold"
                       >
                         +0.5

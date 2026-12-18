@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { db } from '../database';
-import { computeActualHours, computeDailyDelta, isUnworkedFutureEntry } from '../services/hoursService';
+import { computeActualHours, computeDailyDelta, isUnworkedFutureEntry, slotMinutes, slotsOverlap } from '../services/hoursService';
 import { logAudit } from '../services/auditService';
 import { assertMonthsOpen } from '../services/settingsService';
 import {
@@ -84,6 +84,26 @@ entriesRouter.post(
     if ((startTime && !endTime) || (!startTime && endTime)) {
       throw badRequest("Indiquez à la fois l'heure d'arrivée et l'heure de départ.");
     }
+    // Second créneau facultatif : vide, il ne compte pour rien.
+    const startTime2 = optionalTime(body.start_time_2, "L'heure d'arrivée du 2e créneau");
+    const endTime2 = optionalTime(body.end_time_2, "L'heure de départ du 2e créneau");
+    if ((startTime2 && !endTime2) || (!startTime2 && endTime2)) {
+      throw badRequest("Indiquez à la fois l'heure d'arrivée et l'heure de départ du 2e créneau, ou laissez-le vide.");
+    }
+    if (startTime2 && endTime2) {
+      if (!startTime || !endTime) {
+        throw badRequest('Remplissez le 1er créneau avant le 2e.');
+      }
+      if (startTime2 === endTime2) {
+        throw badRequest("Le 2e créneau a la même heure d'arrivée et de départ : corrigez-le ou laissez-le vide.");
+      }
+      if (slotsOverlap(startTime, endTime, startTime2, endTime2)) {
+        throw badRequest(`Les deux créneaux se chevauchent (${startTime}-${endTime} et ${startTime2}-${endTime2}) : les heures seraient comptées deux fois.`);
+      }
+      if (slotMinutes(startTime, endTime) + slotMinutes(startTime2, endTime2) > 24 * 60) {
+        throw badRequest('Les deux créneaux dépassent 24 h au total.');
+      }
+    }
     const breakMinutes = body.break_minutes === undefined || body.break_minutes === null || body.break_minutes === ''
       ? 0
       : requireInteger(body.break_minutes, 'La pause (en minutes)', 0, 360);
@@ -112,18 +132,20 @@ entriesRouter.post(
       actualHours = manualHours;
       manualOverride = 1;
     } else if (startTime && endTime) {
-      actualHours = computeActualHours(startTime, endTime, breakMinutes);
+      actualHours = computeActualHours(startTime, endTime, breakMinutes, startTime2, endTime2);
     }
 
     const saved = await db.transaction(async () => {
       await assertMonthsOpen(userId, [entryDate]);
       const existing = await db.get<any>(`SELECT * FROM daily_entries WHERE user_id = ? AND entry_date = ?`, [userId, entryDate]);
-      const values = [expectedHours, startTime, endTime, breakMinutes, actualHours, manualOverride, statusId, absenceReason, absenceImpact, notes];
+      const values = [expectedHours, startTime, endTime, startTime2, endTime2, breakMinutes, actualHours, manualOverride, statusId, absenceReason, absenceImpact, notes];
       const newValues = {
         entry_date: entryDate,
         expected_hours: expectedHours,
         start_time: startTime,
         end_time: endTime,
+        start_time_2: startTime2,
+        end_time_2: endTime2,
         break_minutes: breakMinutes,
         actual_hours: actualHours,
         status_id: statusId,
@@ -135,7 +157,7 @@ entriesRouter.post(
       if (existing) {
         await db.run(
           `UPDATE daily_entries SET
-             expected_hours = ?, start_time = ?, end_time = ?, break_minutes = ?, actual_hours = ?,
+             expected_hours = ?, start_time = ?, end_time = ?, start_time_2 = ?, end_time_2 = ?, break_minutes = ?, actual_hours = ?,
              manual_actual_override = ?, status_id = ?, absence_reason = ?, absence_impact = ?, notes = ?,
              is_override = 1, updated_at = CURRENT_TIMESTAMP
            WHERE user_id = ? AND id = ?`,
@@ -147,9 +169,9 @@ entriesRouter.post(
 
       const result = await db.run(
         `INSERT INTO daily_entries (
-           expected_hours, start_time, end_time, break_minutes, actual_hours,
+           expected_hours, start_time, end_time, start_time_2, end_time_2, break_minutes, actual_hours,
            manual_actual_override, status_id, absence_reason, absence_impact, notes, user_id, entry_date, is_override
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
         [...values, userId, entryDate]
       );
       await logAudit(userId, 'daily_entries', result.lastID, 'INSERT', null, newValues, auditReason || 'Création du pointage');

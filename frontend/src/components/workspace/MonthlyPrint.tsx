@@ -116,8 +116,14 @@ export const MonthlyPrint: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
                 <tr key={e.entry_date} className={e.status_id ? 'bg-slate-50' : ''}>
                   <td className="border border-slate-700 p-1 font-mono font-bold whitespace-nowrap">{e.entry_date}</td>
                   <td className="border border-slate-700 p-1 font-semibold">{dayName}</td>
-                  <td className="border border-slate-700 p-1 text-center">{e.start_time || '—'}</td>
-                  <td className="border border-slate-700 p-1 text-center">{e.end_time || '—'}</td>
+                  <td className="border border-slate-700 p-1 text-center">
+                    {e.start_time || '—'}
+                    {e.start_time_2 && e.end_time_2 && (<><br />{e.start_time_2}</>)}
+                  </td>
+                  <td className="border border-slate-700 p-1 text-center">
+                    {e.end_time || '—'}
+                    {e.start_time_2 && e.end_time_2 && (<><br />{e.end_time_2}</>)}
+                  </td>
                   <td className="border border-slate-700 p-1 text-center">{e.break_minutes > 0 ? `${e.break_minutes}m` : '0'}</td>
                   <td className="border border-slate-700 p-1 text-right font-medium">{formatDuration(e.expected_hours)}</td>
                   <td className="border border-slate-700 p-1 text-right font-bold">{formatDuration(e.actual_hours)}</td>

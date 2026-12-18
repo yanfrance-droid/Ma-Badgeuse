@@ -60,6 +60,8 @@ const ENTRY_COLUMNS = [
   'expected_hours',
   'start_time',
   'end_time',
+  'start_time_2',
+  'end_time_2',
   'break_minutes',
   'actual_hours',
   'manual_actual_override',

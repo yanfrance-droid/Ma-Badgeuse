@@ -47,12 +47,13 @@ exportRouter.get(
       [userId, from, to]
     );
     const today = localToday();
-    const header = ['Date', 'Arrivée', 'Départ', 'Pause (min)', 'Heures prévues', 'Heures faites', 'Écart', 'Statut', 'Note'];
+    const header = ['Date', 'Arrivée', 'Départ', 'Arrivée 2', 'Départ 2', 'Pause (min)', 'Heures prévues', 'Heures faites', 'Écart', 'Statut', 'Note'];
+    const hours2 = (h: unknown) => (h === null || h === undefined ? h : Math.round(Number(h) * 100) / 100);
     const lines = [header.join(';')];
     for (const r of rows) {
       const { delta } = computeDailyDelta(r, isUnworkedFutureEntry(r, today));
       lines.push(
-        [r.entry_date, r.start_time, r.end_time, r.break_minutes, r.expected_hours, r.actual_hours, delta, r.status_label, r.notes]
+        [r.entry_date, r.start_time, r.end_time, r.start_time_2, r.end_time_2, r.break_minutes, hours2(r.expected_hours), hours2(r.actual_hours), hours2(delta), r.status_label, r.notes]
           .map(csvCell)
           .join(';')
       );

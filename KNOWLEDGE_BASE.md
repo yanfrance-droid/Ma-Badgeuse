@@ -1,6 +1,6 @@
 # Base de Connaissances & Spécifications Métier (KNOWLEDGE_BASE.md)
 **Application :** Ma Badgeuse  
-**Version :** 0.4.0  
+**Version :** 0.4.1  
 **Date :** 23 novembre 2026 (mise à jour le 5 décembre 2026 : sauvegarde Nextcloud)  
 **Cible :** Salariée de cantine scolaire & entretien communal (horaires variables, annualisation, forte saisonnalité)
 
@@ -66,7 +66,11 @@ Pour une absence, l'utilisatrice choisit aussi l'**impact**, enregistré avec la
 - **À rattraper** : X h prévues, 0 h faite (dette de X h, sauf statut `MAINTAINED`).
 - **Compté travaillé** : X h prévues et faites (avance l'objectif du mois).
 
-> Les heures sont stockées en décimal (4.25 = 4 h 15) et toujours affichées en heures et minutes. Le passage au stockage en minutes entières n'a pas été fait (voir `audit.md`).
+> Les heures sont stockées en décimal (4.25 = 4 h 15) **à 4 décimales** depuis la v0.4.1 (`roundHours`, 1 h 20 = 1,3333) et toujours affichées en heures et minutes. Les totaux sont calculés sur les valeurs exactes et arrondis uniquement à l'affichage. Les journées enregistrées avant la v0.4.1 gardent leurs valeurs à 2 décimales (non recalculées). Le passage au stockage en minutes entières n'a pas été fait (voir `audit.md`).
+
+> **Second créneau (v0.4.1, schéma 4)** : `daily_entries.start_time_2` / `end_time_2`, facultatifs. Heures faites = durée du 1er créneau + durée du 2e (s'il est complet) − pause, chaque créneau gérant le passage de minuit. Le serveur refuse un 2e créneau incomplet, sans 1er créneau, de durée nulle ou qui chevauche le 1er. Le calcul de l'application (`frontend/src/utils/slots.ts`) est identique à celui du serveur (vérifié par `dayEntries.test.ts`).
+
+> **Saisie des durées** : `parsePlanningHours` (`frontend/src/utils/format.ts`) lit « 1h20 », « 1:20 », « 1 h 20 », « 45min », « 1,5 » ; le composant `HoursInput` l'utilise pour les régularisations, les heures d'absence et les heures attendues par jour. Une déduction égale au solde affiché (à une demi-minute près) est acceptée et solde le compteur exactement.
 
 #### 2.2.3 bis. Mois validé
 Un mois validé (`monthly_targets.is_validated`) est verrouillé : le serveur refuse (409) toute création, modification ou suppression de journée, période, régularisation ou objectif datée de ce mois, jusqu'à sa réouverture.

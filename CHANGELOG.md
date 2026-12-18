@@ -5,6 +5,17 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [0.4.1] - 2026-12-18
+
+### Ajouté
+- **Second créneau facultatif dans la journée** (ex. 08:00-11:00 puis 14:00-16:00 = 5 h) : bouton « + Ajouter un 2e créneau » sous les horaires. Vide par défaut, il ne compte pour rien ; rempli, ses heures s'ajoutent au 1er créneau (la pause est déduite une seule fois, du total). Contrôles : créneau complet (arrivée et départ), 1er créneau obligatoire, pas de chevauchement. Affiché dans le livre de preuves, le relevé imprimé, le message envoyé et l'export tableur (colonnes « Arrivée 2 » et « Départ 2 »). Annulation (« Annuler ») prise en charge.
+- Base de données : schéma 4 (colonnes `start_time_2` et `end_time_2`), ajouté automatiquement au démarrage ; les journées existantes ne changent pas.
+
+### Corrigé
+- **Saisie des minutes dans « On me doit » / « Je dois »** : le champ n'acceptait que des quarts d'heure en décimal (0,25 ; 0,5…) et refusait par exemple 1 h 20, ou même le solde proposé s'il n'était pas un quart d'heure. On tape désormais `1h20`, `1:20`, `45min`, `2` ou `1,5`, et la durée comprise est rappelée sous le champ (« = 1 h 20 »). Même correction pour le nombre d'heures d'une absence et les heures attendues par jour (réglages).
+- **Précision des calculs** : les heures sont calculées à 4 décimales au lieu de 2. Avant, 1 h 20 valait 1,33 h (1 h 19,8) et l'écart s'additionnait : 20 journées de 3 h 20 affichaient 66 h 36 au lieu de 66 h 40. Les totaux (mois, année, compteurs) sont faits sur les valeurs exactes, puis arrondis à l'affichage seulement. Les journées déjà enregistrées ne sont pas modifiées.
+- Déduire la valeur affichée du compteur est toujours accepté et le remet exactement à zéro (tolérance d'une demi-minute, utile pour les soldes enregistrés avant cette version).
+
 ## [0.4.0] - 2026-12-05
 
 ### Ajouté

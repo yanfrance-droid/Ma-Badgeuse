@@ -122,6 +122,8 @@ export const saveEntry = (body: {
   expected_hours: number;
   start_time?: string | null;
   end_time?: string | null;
+  start_time_2?: string | null;
+  end_time_2?: string | null;
   break_minutes?: number;
   manual_actual_hours?: number | null;
   status_id?: number | null;

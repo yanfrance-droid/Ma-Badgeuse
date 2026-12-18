@@ -47,6 +47,8 @@ export interface DailyEntry {
   expected_hours: number;
   start_time: string | null; // 'HH:mm'
   end_time: string | null; // 'HH:mm'
+  start_time_2: string | null; // second créneau facultatif 'HH:mm'
+  end_time_2: string | null;
   break_minutes: number;
   actual_hours: number;
   manual_actual_override: number; // 0 or 1

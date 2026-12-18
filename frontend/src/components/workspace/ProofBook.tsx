@@ -193,6 +193,11 @@ export const ProofBook: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
                       ) : e.start_time && e.end_time ? (
                         <div className="font-semibold text-slate-800 dark:text-slate-200">
                           Arrivée : <span className="font-bold text-blue-900 dark:text-blue-300">{e.start_time}</span> • Départ : <span className="font-bold text-blue-900 dark:text-blue-300">{e.end_time}</span>
+                          {e.start_time_2 && e.end_time_2 && (
+                            <>
+                              {' '}• 2e créneau : <span className="font-bold text-blue-900 dark:text-blue-300">{e.start_time_2}</span> - <span className="font-bold text-blue-900 dark:text-blue-300">{e.end_time_2}</span>
+                            </>
+                          )}
                           {e.break_minutes > 0 && (
                             <span className="text-slate-400 dark:text-slate-500 ml-1">(pause {e.break_minutes}m)</span>
                           )}

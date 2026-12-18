@@ -8,7 +8,7 @@ const DEFAULT_DB_PATH = path.resolve(__dirname, '../../data/database.sqlite');
 const DB_PATH = process.env.DB_PATH || DEFAULT_DB_PATH;
 
 /** Version du schéma attendue par ce code (stockée dans PRAGMA user_version). */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 const dbDir = path.dirname(DB_PATH);
 if (!fs.existsSync(dbDir)) {
@@ -242,6 +242,8 @@ const TABLES_SQL = `
     expected_hours REAL DEFAULT 0.0,
     start_time TEXT,
     end_time TEXT,
+    start_time_2 TEXT,
+    end_time_2 TEXT,
     break_minutes INTEGER DEFAULT 0,
     actual_hours REAL DEFAULT 0.0,
     manual_actual_override INTEGER DEFAULT 0,
@@ -436,13 +438,28 @@ async function migrateToV3(): Promise<void> {
   }
 }
 
+/**
+ * Migration 4 : second créneau facultatif dans la journée (ex. 08:00-11:00 puis
+ * 14:00-16:00). Les journées existantes gardent un second créneau vide : leurs
+ * heures ne changent pas.
+ */
+async function migrateToV4(): Promise<void> {
+  if (!(await columnExists('daily_entries', 'start_time_2'))) {
+    await rawExec(`ALTER TABLE daily_entries ADD COLUMN start_time_2 TEXT`);
+  }
+  if (!(await columnExists('daily_entries', 'end_time_2'))) {
+    await rawExec(`ALTER TABLE daily_entries ADD COLUMN end_time_2 TEXT`);
+  }
+}
+
 // Une migration « transactionnelle » est appliquée dans une transaction unique avec la
 // mise à jour de user_version. La migration 1 ne l'est pas : elle doit désactiver les
 // clés étrangères, ce que SQLite ignore à l'intérieur d'une transaction.
 const MIGRATIONS: Array<{ version: number; transactional: boolean; up: () => Promise<void> }> = [
   { version: 1, transactional: false, up: migrateToV1 },
   { version: 2, transactional: true, up: migrateToV2 },
-  { version: 3, transactional: true, up: migrateToV3 }
+  { version: 3, transactional: true, up: migrateToV3 },
+  { version: 4, transactional: true, up: migrateToV4 }
 ];
 
 async function seedReferenceData(): Promise<void> {

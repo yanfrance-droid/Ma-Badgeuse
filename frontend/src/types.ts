@@ -52,6 +52,9 @@ export interface DailyEntry {
   expected_hours: number;
   start_time: string | null;
   end_time: string | null;
+  /** Second créneau facultatif de la journée (vide = non utilisé). */
+  start_time_2?: string | null;
+  end_time_2?: string | null;
   break_minutes: number;
   actual_hours: number;
   manual_actual_override: number;

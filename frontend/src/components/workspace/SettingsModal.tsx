@@ -2,6 +2,7 @@ import React from 'react';
 import { ChangePasswordForm } from '../ChangePasswordForm';
 import { AdminPanel } from '../AdminPanel';
 import { Modal } from '../Modal';
+import { HoursInput } from '../HoursInput';
 import { notify } from '../Toaster';
 import { formatDuration } from '../../utils/format';
 import {
@@ -245,14 +246,12 @@ export const SettingsModal: React.FC<{ app: WorkspaceModel }> = ({ app }) => {
                     {formatDuration(habitualForm.expectedHours)}
                   </span>
                 </div>
-                <input
+                <HoursInput
                   id="habit-expected"
-                  type="number"
-                  step="0.25"
-                  min="0.25"
-                  max="24"
+                  ariaLabel="Heures attendues par jour"
                   value={habitualForm.expectedHours}
-                  onChange={(e) => setHabitualForm({ ...habitualForm, expectedHours: parseFloat(e.target.value) || 0 })}
+                  onChange={(hours) => setHabitualForm({ ...habitualForm, expectedHours: hours })}
+                  placeholder="7h30"
                   className="w-full h-9 text-center font-black text-base bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100"
                   required
                 />

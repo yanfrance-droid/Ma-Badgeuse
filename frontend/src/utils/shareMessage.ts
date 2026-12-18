@@ -50,7 +50,7 @@ export function buildShareMessage(input: ShareMessageInput): string {
         lines.push(`- ${formatShortDate(e.entry_date)} : ${absenceLabel(e)} (${formatDuration(e.actual_hours)})${deltaStr}${note ? ` — ${note}` : ''}`);
       } else {
         lines.push(
-          `- ${formatShortDate(e.entry_date)} : ${e.start_time || '?'} à ${e.end_time || '?'} (${formatDuration(e.actual_hours)})${deltaStr}${e.notes ? ` — ${e.notes}` : ''}`
+          `- ${formatShortDate(e.entry_date)} : ${e.start_time || '?'} à ${e.end_time || '?'}${e.start_time_2 && e.end_time_2 ? ` et ${e.start_time_2} à ${e.end_time_2}` : ''} (${formatDuration(e.actual_hours)})${deltaStr}${e.notes ? ` — ${e.notes}` : ''}`
         );
       }
     });
